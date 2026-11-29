@@ -62,6 +62,10 @@
 .testSimButton { min-height: 36px; padding: 0 13px; border: 1px solid rgb(184 155 255 / 40%); border-radius: 999px; background: rgb(106 60 207 / 12%); color: var(--mira-star-purple); cursor: pointer; font: inherit; font-size: 11px; }
 .testSimButton:hover { border-color: var(--mira-star-purple); background: rgb(106 60 207 / 22%); }
 .testSimButton:focus-visible { outline: 2px solid var(--mira-star-purple); outline-offset: 3px; }
+.testTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 0 0 20px; padding: 16px 18px; border: 1px dashed rgb(184 155 255 / 34%); border-radius: 16px; background: rgb(106 60 207 / 8%); }
+.testTools .eyebrow { margin-bottom: 4px; }.testTools p:not(.eyebrow) { margin: 0; color: var(--mira-text-secondary); font-size: 11px; line-height: 1.6; }
+.testToolButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.testPair { display: grid; gap: 7px; }.testPair > div { padding: 7px 8px; border: 1px solid rgb(184 155 255 / 12%); border-radius: 8px; background: rgb(11 11 18 / 35%); }.testPair strong { color: var(--mira-star-purple); font-size: 10px; }.testPair p { margin: 3px 0 0; color: var(--mira-text-primary); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
 .page a, .page button { text-underline-offset: 3px; }
 @media (max-width: 680px) {
   .page { padding: 22px 15px 40px; }
@@ -70,4 +74,5 @@
   .puzzlePiece { min-height: 140px; }
   .revealGrid { grid-template-columns: 1fr; }
   .primaryButton { width: 100%; }
+  .testTools { align-items: stretch; flex-direction: column; }.testToolButtons { display: grid; grid-template-columns: 1fr; }.testToolButtons .testSimButton { min-height: 42px; }
 }

@@ -50,6 +50,32 @@ describe('MatchRoom immediate and local test interactions', () => {
     expect(screen.queryByRole('button', { name: '模擬對方完成此階段' })).toBeNull();
   });
 
+  it('fills both fictional profiles and stage answers, then advances from 3/4 to 4/4', () => {
+    render(<MatchRoom initial={initial} userId="viewer-1" allowPartnerSimulation />);
+
+    fireEvent.click(screen.getByRole('button', { name: '一鍵填入雙方測試內容' }));
+    expect(screen.getByText('3/4 塊')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '和 陳以棠（測試） 慢慢靠近' })).toBeTruthy();
+    expect(screen.getAllByText('自己').length).toBeGreaterThan(0);
+    expect(screen.getByText('底片攝影・散步探店・爵士樂')).toBeTruthy();
+    expect(screen.getByText('獨立書店・手沖咖啡・城市夜景')).toBeTruthy();
+    expect(screen.getByText('我喜歡留白，但也享受偶爾說走就走。')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '模擬對方完成此階段' }));
+    expect(screen.getByText('4/4 塊')).toBeTruthy();
+    expect(screen.getByText('自己：測試頭像占位圖（短髮、暖色背景）')).toBeTruthy();
+    expect(screen.getByText('對方：測試頭像占位圖（長髮、夜色書店背景）')).toBeTruthy();
+  });
+
+  it('unlocks all four test puzzle pieces with one click', () => {
+    render(<MatchRoom initial={initial} userId="viewer-1" allowPartnerSimulation />);
+    fireEvent.click(screen.getByRole('button', { name: '一鍵解鎖全部拼圖' }));
+
+    expect(screen.getByText('4/4 塊')).toBeTruthy();
+    expect(screen.getByText('自己：測試頭像占位圖（短髮、暖色背景）')).toBeTruthy();
+    expect(screen.getByText('模擬對方：這幾個行程我也都很喜歡，找一天一起去吧！')).toBeTruthy();
+  });
+
   it('updates my locked state immediately and re-reads the room after a real submit', async () => {
     const updatedState: MatchRoomState = {
       ...initial,

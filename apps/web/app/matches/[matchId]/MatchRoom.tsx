@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
+import { matchRoomTestData } from './match-room-test-data';
 import styles from './match-room.module.css';
 
 type Answer = { choice?: 'a' | 'b'; supplement?: string; answer?: string };
@@ -40,6 +41,7 @@ const microDates = [
   '散步逛街區', '咖啡店聊天', '逛書店選書', '河濱騎腳踏車',
   '夜市分食小吃', '看展覽或博物館', '公園野餐', '一起做甜點',
 ];
+const testPartnerDates: string[] = [...matchRoomTestData.dates.partner];
 
 export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: { initial: MatchRoomState; userId: string; allowPartnerSimulation?: boolean }) {
   const [state, setState] = useState(initial);
@@ -53,6 +55,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [simulationActive, setSimulationActive] = useState(false);
+  const [testContentActive, setTestContentActive] = useState(false);
 
   useEffect(() => {
     if (simulationActive) return;
@@ -94,13 +97,13 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
   useEffect(() => {
     let active = true;
     setAvatarUrl('');
-    if (!state.opponent.avatarPath || state.unlockedPuzzles < 4) return () => { active = false; };
+    if (testContentActive || !state.opponent.avatarPath || state.unlockedPuzzles < 4) return () => { active = false; };
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return () => { active = false; };
     supabase.storage.from('member-avatars').createSignedUrl(state.opponent.avatarPath, 300)
       .then(({ data }) => { if (active) setAvatarUrl(data?.signedUrl ?? ''); });
     return () => { active = false; };
-  }, [state.opponent.avatarPath, state.unlockedPuzzles]);
+  }, [state.opponent.avatarPath, state.unlockedPuzzles, testContentActive]);
 
   async function refreshRoom(message: string) {
     setNotice(message);
@@ -121,7 +124,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
     setNotice('測試模擬模式已啟用；後續互動只更新此畫面，不會寫入資料庫。');
     setState((current) => {
       if (stage === 1) {
-        const partnerAnswer: Answer = { choice: current.stage1.myAnswer?.choice === 'a' ? 'b' : 'a', supplement: '模擬對方：我也喜歡先聽聽不同的想法。' };
+        const partnerAnswer: Answer = matchRoomTestData.stage1.partner;
         const bothSubmitted = Boolean(current.stage1.myAnswer);
         return {
           ...current,
@@ -133,7 +136,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
         };
       }
       if (stage === 2) {
-        const partnerAnswer: Answer = { answer: '模擬對方：工作時很投入，休息時會關掉通知，去附近散散步。' };
+        const partnerAnswer: Answer = matchRoomTestData.stage2.partner;
         const bothSubmitted = Boolean(current.stage2.myAnswer);
         return {
           ...current,
@@ -144,15 +147,92 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
           ] : null },
         };
       }
-      const partnerChoices = ['散步逛街區', '咖啡店聊天', '看展覽或博物館'];
       const bothSubmitted = Boolean(current.myDateChoices);
       return {
         ...current,
         unlockedPuzzles: bothSubmitted ? 4 : current.unlockedPuzzles,
         partnerDateSubmitted: true,
-        dateConsensus: bothSubmitted ? current.myDateChoices!.filter((item) => partnerChoices.includes(item)) : current.dateConsensus,
+        dateConsensus: bothSubmitted ? current.myDateChoices!.filter((item) => testPartnerDates.includes(item)) : current.dateConsensus,
       };
     });
+  }
+
+  function fillTestContent() {
+    if (!allowPartnerSimulation) return;
+    setSimulationActive(true);
+    setTestContentActive(true);
+    setChoice(matchRoomTestData.stage1.self.choice);
+    setSupplement(matchRoomTestData.stage1.self.supplement);
+    setDailyAnswer(matchRoomTestData.stage2.self.answer);
+    setSelectedDates([...matchRoomTestData.dates.self]);
+    setError('');
+    setNotice('已填入雙方測試檔案與前兩階答案；目前為 3/4，按「模擬對方完成此階段」可完成行程共識。');
+    setState((current) => ({
+      ...current,
+      currentStage: 3,
+      unlockedPuzzles: 3,
+      stage1Prompt: {
+        question: matchRoomTestData.stage1.question,
+        optionA: matchRoomTestData.stage1.optionA,
+        optionB: matchRoomTestData.stage1.optionB,
+        supplementLabel: matchRoomTestData.stage1.supplementLabel,
+      },
+      stage2Prompt: { question: matchRoomTestData.stage2.question },
+      stage1: {
+        myAnswer: matchRoomTestData.stage1.self,
+        partnerSubmitted: true,
+        revealedAnswers: [
+          { userId, answer: matchRoomTestData.stage1.self },
+          { userId: current.opponent.id, answer: matchRoomTestData.stage1.partner },
+        ],
+      },
+      stage2: {
+        myAnswer: matchRoomTestData.stage2.self,
+        partnerSubmitted: true,
+        revealedAnswers: [
+          { userId, answer: matchRoomTestData.stage2.self },
+          { userId: current.opponent.id, answer: matchRoomTestData.stage2.partner },
+        ],
+      },
+      myDateChoices: [...matchRoomTestData.dates.self],
+      partnerDateSubmitted: false,
+      dateConsensus: [],
+    }));
+  }
+
+  function unlockAllTestPuzzles() {
+    if (!allowPartnerSimulation) return;
+    fillTestContent();
+    setState((current) => ({
+      ...current,
+      currentStage: 3,
+      unlockedPuzzles: 4,
+      stage1Prompt: {
+        question: matchRoomTestData.stage1.question,
+        optionA: matchRoomTestData.stage1.optionA,
+        optionB: matchRoomTestData.stage1.optionB,
+        supplementLabel: matchRoomTestData.stage1.supplementLabel,
+      },
+      stage2Prompt: { question: matchRoomTestData.stage2.question },
+      stage1: { myAnswer: matchRoomTestData.stage1.self, partnerSubmitted: true, revealedAnswers: [
+        { userId, answer: matchRoomTestData.stage1.self },
+        { userId: current.opponent.id, answer: matchRoomTestData.stage1.partner },
+      ] },
+      stage2: { myAnswer: matchRoomTestData.stage2.self, partnerSubmitted: true, revealedAnswers: [
+        { userId, answer: matchRoomTestData.stage2.self },
+        { userId: current.opponent.id, answer: matchRoomTestData.stage2.partner },
+      ] },
+      myDateChoices: [...matchRoomTestData.dates.self],
+      partnerDateSubmitted: true,
+      dateConsensus: matchRoomTestData.dates.self.filter((date) => testPartnerDates.includes(date)),
+      messages: [{
+        id: 'local-test-welcome',
+        userId: current.opponent.id,
+        body: '模擬對方：這幾個行程我也都很喜歡，找一天一起去吧！',
+        createdAt: new Date().toISOString(),
+      }],
+    }));
+    setNotice('已在本機畫面解鎖全部拼圖；測試資料不會寫入資料庫。');
   }
 
   async function submitStageAnswer(event: FormEvent<HTMLFormElement>, stage: 1 | 2) {
@@ -169,12 +249,12 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
         if (stage === 1) {
           const bothSubmitted = current.stage1.partnerSubmitted;
           return { ...current, currentStage: bothSubmitted ? 2 : 1, unlockedPuzzles: bothSubmitted ? 2 : current.unlockedPuzzles, stage1: { ...current.stage1, myAnswer: answer, revealedAnswers: bothSubmitted ? [
-            { userId, answer }, { userId: current.opponent.id, answer: { choice: answer.choice === 'a' ? 'b' : 'a', supplement: '模擬對方：我也喜歡先聽聽不同的想法。' } },
+            { userId, answer }, { userId: current.opponent.id, answer: matchRoomTestData.stage1.partner },
           ] : null } };
         }
         const bothSubmitted = current.stage2.partnerSubmitted;
         return { ...current, currentStage: bothSubmitted ? 3 : 2, unlockedPuzzles: bothSubmitted ? 3 : current.unlockedPuzzles, stage2: { ...current.stage2, myAnswer: answer, revealedAnswers: bothSubmitted ? [
-          { userId, answer }, { userId: current.opponent.id, answer: { answer: '模擬對方：工作時很投入，休息時會關掉通知，去附近散散步。' } },
+          { userId, answer }, { userId: current.opponent.id, answer: matchRoomTestData.stage2.partner },
         ] : null } };
       });
       setBusy(false);
@@ -255,27 +335,44 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
   return <main className={styles.page}>
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
+        <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
         <Link className={styles.backLink} href="/explore">返回探索</Link>
       </header>
       {simulationActive ? <p className={styles.simulationBanner} role="status">測試模擬模式已啟用；對方答案與後續操作只在此畫面呈現，不會寫入資料庫。</p> : null}
+      {allowPartnerSimulation ? <section className={styles.testTools} aria-label="本機測試工具">
+        <div><p className={styles.eyebrow}>單人測試工具</p><p>填入雙方虛構資料，快速檢視拼圖狀態；所有變更僅存在目前畫面。</p></div>
+        <div className={styles.testToolButtons}>
+          <button className={styles.testSimButton} onClick={fillTestContent} type="button">一鍵填入雙方測試內容</button>
+          <button className={styles.testSimButton} onClick={unlockAllTestPuzzles} type="button">一鍵解鎖全部拼圖</button>
+        </div>
+      </section> : null}
 
       <section className={styles.progressSection} aria-label="共鳴解鎖進度">
         <div className={styles.progressHeader}><h2>拼圖解鎖</h2><span>{state.unlockedPuzzles}/4 塊</span></div>
         <div className={styles.puzzleGrid}>
           <PuzzlePiece number={1} title="興趣" unlocked={state.unlockedPuzzles >= 2}>
-            {state.unlockedPuzzles >= 2 ? state.opponent.interests?.join('・') || '對方尚未填寫興趣' : '完成階段一解鎖'}
+            {state.unlockedPuzzles >= 2 ? testContentActive
+              ? <TestPieceContent self={matchRoomTestData.self.interests} partner={matchRoomTestData.partner.interests} />
+              : state.opponent.interests?.join('・') || '對方尚未填寫興趣'
+              : '完成階段一解鎖'}
           </PuzzlePiece>
           <PuzzlePiece number={2} title="生活作息" unlocked={state.unlockedPuzzles >= 2}>
-            {state.unlockedPuzzles >= 2 ? state.opponent.routine || '對方尚未填寫生活作息' : '完成階段一解鎖'}
+            {state.unlockedPuzzles >= 2 ? testContentActive
+              ? <TestPieceContent self={matchRoomTestData.self.routine} partner={matchRoomTestData.partner.routine} />
+              : state.opponent.routine || '對方尚未填寫生活作息'
+              : '完成階段一解鎖'}
           </PuzzlePiece>
           <PuzzlePiece number={3} title="深度自介與關係期待" unlocked={state.unlockedPuzzles >= 3}>
             {state.unlockedPuzzles >= 3
-              ? <>{state.opponent.deepBio || '對方尚未填寫自我介紹'}<span className={styles.pieceExtra}>關係期待：{state.opponent.relationshipExpectations || '尚未設定'}</span></>
+              ? testContentActive
+                ? <TestPieceContent self={`${matchRoomTestData.self.deepBio} 關係期待：${matchRoomTestData.self.expectations}`} partner={`${matchRoomTestData.partner.deepBio} 關係期待：${matchRoomTestData.partner.expectations}`} />
+                : <>{state.opponent.deepBio || '對方尚未填寫自我介紹'}<span className={styles.pieceExtra}>關係期待：{state.opponent.relationshipExpectations || '尚未設定'}</span></>
               : '完成階段二解鎖'}
           </PuzzlePiece>
           <PuzzlePiece number={4} title="清晰頭像" unlocked={state.unlockedPuzzles >= 4}>
-            {state.unlockedPuzzles >= 4 && avatarUrl
+            {testContentActive && state.unlockedPuzzles >= 4
+              ? <TestPieceContent self={matchRoomTestData.self.avatar} partner={matchRoomTestData.partner.avatar} />
+              : state.unlockedPuzzles >= 4 && avatarUrl
               ? <img className={styles.avatar} alt={`${state.opponent.displayName || '配對對象'}的頭像`} src={avatarUrl} />
               : state.unlockedPuzzles >= 4 ? '對方尚未上傳頭像' : '完成階段三解鎖'}
           </PuzzlePiece>
@@ -379,6 +476,13 @@ function PuzzlePiece({ number, title, unlocked, children }: { number: number; ti
     <h3>{title}</h3>
     <div className={styles.pieceContent}>{children}</div>
   </article>;
+}
+
+function TestPieceContent({ self, partner }: { self: string; partner: string }) {
+  return <div className={styles.testPair}>
+    <div><strong>自己</strong><p>{self}</p></div>
+    <div><strong>對方</strong><p>{partner}</p></div>
+  </div>;
 }
 
 function AnswerReveal({ answers, userId, optionA, optionB }: { answers: RevealedAnswer[]; userId: string; optionA?: string | null; optionB?: string | null }) {
