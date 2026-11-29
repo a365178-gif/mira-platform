@@ -281,6 +281,33 @@
   margin-bottom: 26px;
 }
 
+.exploreIntro .title {
+  font-size: clamp(42px, 7vw, 62px);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+}
+
+.exploreIntro .description {
+  max-width: 620px;
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.profileChooser {
+  padding: clamp(22px, 3vw, 30px);
+  border-radius: 20px;
+}
+
+.stageProgress {
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.progressStep {
+  min-height: 56px;
+  padding: 10px 14px;
+}
+
 .exploreIntro .modeBanner {
   margin: 0;
 }

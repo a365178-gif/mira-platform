@@ -236,6 +236,63 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     setNotice('已在本機畫面解鎖全部拼圖；測試資料不會寫入資料庫。');
   }
 
+  function resetTestState() {
+    if (!allowPartnerSimulation) return;
+    setSimulationActive(true);
+    setTestContentActive(true);
+    const resetState = createFilledTestRoomState();
+    setState({
+      ...resetState,
+      matchId: state.matchId,
+      stage1: { ...resetState.stage1, revealedAnswers: resetState.stage1.revealedAnswers?.map((item) => ({ ...item, userId: item.userId === 'mira-demo-self' ? userId : item.userId })) ?? null },
+      stage2: { ...resetState.stage2, revealedAnswers: resetState.stage2.revealedAnswers?.map((item) => ({ ...item, userId: item.userId === 'mira-demo-self' ? userId : item.userId })) ?? null },
+    });
+    setChoice(matchRoomTestData.stage1.self.choice);
+    setSupplement(matchRoomTestData.stage1.self.supplement);
+    setDailyAnswer(matchRoomTestData.stage2.self.answer);
+    setSelectedDates([...matchRoomTestData.dates.self]);
+    setMessageDraft('');
+    setError('');
+    setNotice('測試狀態已重設為 3/4；可以重新體驗最後階段，或重測任一互動階段。');
+  }
+
+  function replayTestStage(stage: 1 | 2 | 3) {
+    if (!allowPartnerSimulation) return;
+    setSimulationActive(true);
+    setTestContentActive(true);
+    setError('');
+    if (stage === 1) {
+      setChoice('');
+      setSupplement('');
+      setDailyAnswer('');
+      setSelectedDates([]);
+      setState((current) => ({
+        ...current,
+        currentStage: 1,
+        unlockedPuzzles: 0,
+        stage1: { myAnswer: null, partnerSubmitted: false, revealedAnswers: null },
+        stage2: { myAnswer: null, partnerSubmitted: false, revealedAnswers: null },
+        myDateChoices: null,
+        partnerDateSubmitted: false,
+        dateConsensus: [],
+        messages: [],
+      }));
+    } else if (stage === 2) {
+      setDailyAnswer('');
+      setSelectedDates([]);
+      setState((current) => ({ ...current, currentStage: 2, unlockedPuzzles: 2,
+        stage2: { myAnswer: null, partnerSubmitted: false, revealedAnswers: null },
+        myDateChoices: null, partnerDateSubmitted: false, dateConsensus: [], messages: [],
+      }));
+    } else {
+      setSelectedDates([]);
+      setState((current) => ({ ...current, currentStage: 3, unlockedPuzzles: 3,
+        myDateChoices: null, partnerDateSubmitted: false, dateConsensus: [], messages: [],
+      }));
+    }
+    setNotice(`已重開第 ${stage} 階，可再次作答並模擬對方完成。`);
+  }
+
   async function submitStageAnswer(event: FormEvent<HTMLFormElement>, stage: 1 | 2) {
     event.preventDefault();
     setError('');
@@ -391,11 +448,12 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         <div className={styles.testToolButtons}>
           <button className={styles.testSimButton} onClick={fillTestContent} type="button">一鍵填入雙方測試內容</button>
           <button className={styles.testSimButton} onClick={unlockAllTestPuzzles} type="button">一鍵解鎖全部拼圖</button>
+          <button className={styles.testResetButton} onClick={resetTestState} type="button">重設測試狀態</button>
         </div>
       </section> : null}
 
       <section className={styles.stages} aria-label="共鳴互動階段">
-        <StageCard number={1} title="靈魂盲盒" subtitle="雙方鎖定答案後，翻牌揭曉並解鎖前兩塊拼圖" badge={stage1Revealed ? '已揭曉' : state.stage1.myAnswer ? '等待對方' : '待作答'} active={state.currentStage === 1}>
+        <StageCard number={1} title="靈魂盲盒" subtitle="雙方鎖定答案後，翻牌揭曉並解鎖前兩塊拼圖" badge={stage1Revealed ? '已揭曉' : state.stage1.myAnswer ? '等待對方' : '待作答'} replay={allowPartnerSimulation && Boolean(stage1Revealed)} onReplay={() => replayTestStage(1)} active={state.currentStage === 1}>
           <p className={styles.question}>{state.stage1Prompt.question}</p>
           {stage1Revealed ? <AnswerReveal answers={stage1Revealed} userId={userId} optionA={state.stage1Prompt.optionA} optionB={state.stage1Prompt.optionB} /> : (
             <>
@@ -416,7 +474,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
           )}
         </StageCard>
 
-        {state.currentStage >= 2 ? <StageCard number={2} title="日常反差交換" subtitle="雙方送出日常碎片後，解鎖深度自介與關係期待" badge={stage2Revealed ? '已揭曉' : state.stage2.myAnswer ? '等待對方' : '待作答'} active={state.currentStage === 2}>
+        {state.currentStage >= 2 ? <StageCard number={2} title="日常反差交換" subtitle="雙方送出日常碎片後，解鎖深度自介與關係期待" badge={stage2Revealed ? '已揭曉' : state.stage2.myAnswer ? '等待對方' : '待作答'} replay={allowPartnerSimulation && Boolean(stage2Revealed)} onReplay={() => replayTestStage(2)} active={state.currentStage === 2}>
           <p className={styles.question}>{state.stage2Prompt.question}</p>
           {stage2Revealed ? <AnswerReveal answers={stage2Revealed} userId={userId} /> : (
             <>
@@ -432,7 +490,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
           )}
         </StageCard> : null}
 
-        {state.currentStage >= 3 ? <StageCard number={3} title="坦誠相見" subtitle="各選 3 個低壓力行程；雙方完成後只顯示共同選項" badge={state.unlockedPuzzles >= 4 ? '已完成' : state.myDateChoices ? '等待對方' : '待選行程'} active={state.unlockedPuzzles < 4}>
+        {state.currentStage >= 3 ? <StageCard number={3} title="坦誠相見" subtitle="各選 3 個低壓力行程；雙方完成後只顯示共同選項" badge={state.unlockedPuzzles >= 4 ? '已完成' : state.myDateChoices ? '等待對方' : '待選行程'} replay={allowPartnerSimulation && state.unlockedPuzzles >= 4} onReplay={() => replayTestStage(3)} active={state.unlockedPuzzles < 4}>
           {state.unlockedPuzzles < 4 ? <>
             {state.myDateChoices ? <div className={styles.waitingRow}><p className={styles.status} role="status">{state.partnerDateSubmitted ? '雙方已完成選擇，共同心動行程已揭曉。' : '你的行程已鎖定，等待對方完成選擇…'}</p>{allowPartnerSimulation && !state.partnerDateSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(3)} type="button">模擬對方完成此階段</button> : null}</div> : <div className={styles.waitingRow}><p className={styles.status} role="status">{state.partnerDateSubmitted ? '對方已鎖定 3 個行程，等你完成選擇！' : '請挑選 3 個你想一起嘗試的行程。'}</p>{allowPartnerSimulation && !state.partnerDateSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(3)} type="button">模擬對方完成此階段</button> : null}</div>}
             {!state.myDateChoices ? <form className={styles.form} onSubmit={submitDates}>
@@ -473,11 +531,11 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
   </RoomRoot>;
 }
 
-function StageCard({ number, title, subtitle, badge, active, children }: {
-  number: number; title: string; subtitle: string; badge: string; active: boolean; children: React.ReactNode;
+function StageCard({ number, title, subtitle, badge, replay = false, onReplay, active, children }: {
+  number: number; title: string; subtitle: string; badge: string; replay?: boolean; onReplay?: () => void; active: boolean; children: React.ReactNode;
 }) {
   return <article className={`${styles.stageCard} ${active ? styles.activeStage : ''}`}>
-    <div className={styles.stageHeading}><span className={styles.stageNumber}>0{number}</span><div className={styles.stageHeadingCopy}><h2>{title}</h2><p>{subtitle}</p></div><span className={styles.badge}>{badge}</span></div>
+    <div className={styles.stageHeading}><span className={styles.stageNumber}>0{number}</span><div className={styles.stageHeadingCopy}><h2>{title}</h2><p>{subtitle}</p></div>{replay && onReplay ? <button className={styles.testSimButton} onClick={onReplay} type="button">重新測試本階段</button> : null}<span className={styles.badge}>{badge}</span></div>
     <div className={styles.stageBody}>{children}</div>
   </article>;
 }

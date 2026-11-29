@@ -36,6 +36,7 @@ export function HomeResonanceCard() {
         </div>
         {messages.length > 0 ? <div className={styles.heroChat} aria-live="polite">{messages.slice(-4).map((message, index) => <p className={message.startsWith('你：') ? styles.chatMine : styles.chatReply} key={`${message}-${index}`}>{message}</p>)}</div> : <p className={styles.roomHint}>選一個話題，開始一段慢慢靠近的對話。</p>}
         {count < 4 ? <div className={styles.icebreakers} aria-label="預設破冰話題">{topics.map((topic) => <button key={topic} type="button" onClick={() => ask(topic)}>{topic}</button>)}</div> : <div className={styles.demoComplete} role="status"><strong>✦ 共鳴達成！已解鎖完整檔案</strong><a href="/sign-up">立即註冊體驗真實配對 ↗</a></div>}
+        {count > 0 ? <button className={styles.previewReset} onClick={() => { setCount(0); setMessages([]); }} type="button">重設展示進度</button> : null}
         <p className={styles.previewNote}>本卡為互動展示 · 對話與人物均為虛構，不會儲存</p>
       </section>
       <span className={`${styles.star} ${styles.starOne}`} aria-hidden="true">✦</span><span className={`${styles.star} ${styles.starTwo}`} aria-hidden="true">✧</span>

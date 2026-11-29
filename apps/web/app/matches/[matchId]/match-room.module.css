@@ -80,3 +80,42 @@
   .primaryButton { width: 100%; }
   .testTools { align-items: stretch; flex-direction: column; }.testToolButtons { display: grid; grid-template-columns: 1fr; }.testToolButtons .testSimButton { min-height: 42px; }
 }
+
+/* Give the room a calmer, product-demo rhythm while keeping the same theme. */
+.page { padding: 40px 24px 88px; }
+.shell { width: min(100%, 1080px); }
+.embeddedPage .shell { width: min(100%, 1080px); }
+.header { margin-bottom: 38px; }
+.progressSection, .stageCard, .chat { margin-bottom: 24px; padding: clamp(24px, 4vw, 36px); border-radius: 22px; }
+.progressHeader { align-items: center; margin-bottom: 24px; }
+.progressHeader .eyebrow { margin-bottom: 5px; }
+.progressHeader h2 { font-size: 24px; }
+.badge { display: inline-flex; min-height: 32px; align-items: center; padding: 0 13px; border: 1px solid rgb(184 155 255 / 30%); border-radius: 999px; color: var(--mira-star-purple); white-space: nowrap; }
+.puzzleGrid { gap: 14px; }
+.puzzlePiece { min-height: 168px; padding: 19px; border-radius: 16px; }
+.puzzlePiece h3 { margin-top: 14px; font-size: 14px; }
+.pieceContent { font-size: 13px; line-height: 1.75; }
+.stages { gap: 20px; }
+.stageHeading { align-items: center; gap: 17px; padding-bottom: 20px; }
+.stageHeadingCopy { flex: 1; min-width: 0; }
+.stageHeading h2 { font-size: 21px; }
+.stageHeading p { font-size: 13px; }
+.stageBody { gap: 20px; padding-top: 23px; }
+.question { font-size: 19px; }
+.testTools { margin: 2px 0 24px; padding: 14px 18px; border-style: solid; border-color: rgb(184 155 255 / 15%); border-radius: 15px; background: rgb(25 24 36 / 42%); }
+.testToolsIntro .eyebrow { margin-bottom: 4px; }
+.testToolsIntro p:not(.eyebrow) { font-size: 11px; }
+.testToolButtons .testSimButton { min-height: 38px; background: transparent; color: var(--mira-text-secondary); }
+.testToolButtons .testSimButton:hover { color: var(--mira-star-purple); }
+@media (max-width: 680px) {
+  .page { padding: 26px 16px 52px; }
+  .progressSection, .stageCard, .chat { padding: 22px 18px; }
+  .stageHeading { align-items: flex-start; }
+  .stageHeading .badge { margin-left: auto; }
+  .puzzlePiece { min-height: 148px; padding: 15px; }
+}
+.testResetButton { min-height: 38px; padding: 0 14px; border: 1px solid rgb(184 155 255 / 33%); border-radius: 999px; background: rgb(106 60 207 / 12%); color: var(--mira-star-purple); cursor: pointer; font: inherit; font-size: 11px; }
+.testResetButton:hover { border-color: var(--mira-star-purple); background: rgb(106 60 207 / 22%); }
+.testResetButton:focus-visible { outline: 2px solid var(--mira-star-purple); outline-offset: 3px; }
+.stageHeading .testSimButton { white-space: nowrap; }
+@media (max-width: 680px) { .stageHeading .testSimButton { min-height: 32px; padding: 0 10px; font-size: 10px; } }

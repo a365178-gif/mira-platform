@@ -21,3 +21,5 @@
 @media(max-width:820px) { .hero { min-height: 600px; }.heroArt { min-height: 500px; }.roomCard { padding: 19px; }.puzzleTile { min-height: 84px; } }
 @media(max-width:620px) { .hero { min-height: 0; }.heroArt { min-height: 0; padding: 18px 0 28px; }.roomCard { width: 100%; }.roomHeader h2 small { font-size: 8px; }.puzzleTile { min-height: 80px; }.demoLink { margin-top: 13px; } }
 @media(prefers-reduced-motion:reduce) { .demoAvatar,.demoComplete { transition: none; animation: none; } }
+.previewReset { min-height: 34px; margin-top: 10px; padding: 0 13px; border: 1px solid rgb(184 155 255 / 22%); border-radius: 999px; background: transparent; color: var(--mira-text-secondary); cursor: pointer; font: inherit; font-size: 11px; }
+.previewReset:hover { border-color: var(--mira-star-purple); color: var(--mira-star-purple); }

@@ -83,6 +83,20 @@ export function ExplorationLobby() {
     setChatMessages([]);
   }
 
+  function resetExplorationState() {
+    setSelectedProfileId(mockProfiles[0].id);
+    setStage(1);
+    setAnswers({});
+    setIsUnlocking(false);
+    setIsAudioPlaying(false);
+    setReplyDraft('');
+    setReplyError('');
+    setSubmittedReply('');
+    setChatOpen(false);
+    setChatDraft('');
+    setChatMessages([]);
+  }
+
   function updateAnswer(questionId: ValueQuestionId, answer: string) {
     setAnswers((current) => ({ ...current, [questionId]: answer }));
   }
@@ -431,6 +445,7 @@ export function ExplorationLobby() {
         </div>
 
         <footer className={styles.actions}>
+          <button className={styles.textButton} onClick={resetExplorationState} type="button">重設展示狀態</button>
           <Button onPress={restartDemo} variant="secondary">
             清除本機示範資料
           </Button>
