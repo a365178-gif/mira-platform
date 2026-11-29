@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { Logo } from '@mira/ui';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { getSupabasePublicConfig } from '../../../lib/supabase/config';
 import { isLocalMiraTestMode } from '../../../lib/supabase/test-mode';
@@ -13,8 +14,8 @@ export default async function MatchRoomPage({ params }: { params: Promise<{ matc
   const supabase = await createSupabaseServerClient();
   if (!getSupabasePublicConfig() || !supabase) {
     return <main className={styles.page}><div className={styles.shell}>
+      <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link><Link className={styles.backLink} href="/">回首頁</Link></header>
       <p className={styles.notice} role="alert">共鳴房間尚未連接 Supabase。</p>
-      <Link href="/explore">返回探索</Link>
     </div></main>;
   }
 

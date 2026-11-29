@@ -92,9 +92,9 @@ export function OnboardingFlow() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.header}>
-          <Logo size={48} variant="horizontal" />
+          <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link>
           <Link className={styles.homeLink} href="/">
-            返回首頁
+            回首頁
           </Link>
         </header>
 

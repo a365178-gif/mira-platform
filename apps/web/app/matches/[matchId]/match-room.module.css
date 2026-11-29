@@ -1,6 +1,8 @@
 .page { min-height: 100vh; padding: 28px 20px 64px; background: radial-gradient(ellipse at 85% 0%, rgb(106 60 207 / 14%), transparent 36%), var(--mira-midnight-black); color: var(--mira-text-primary); }
 .shell { width: min(100%, 920px); margin: 0 auto; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 32px; }
+.headerBrand { display: flex; min-width: 0; align-items: center; gap: 17px; }.headerBrand > a { flex: 0 0 auto; text-decoration: none; }.headerBrand :global(svg) { max-width: 42px; }
+.headerActions { display: flex; flex: 0 0 auto; align-items: center; gap: 17px; }
 .eyebrow { margin: 0 0 8px; color: var(--mira-star-purple); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
 .title { margin: 0; font-size: clamp(26px, 5vw, 38px); font-weight: 600; letter-spacing: -.035em; }
 .backLink { color: var(--mira-text-secondary); font-size: 13px; text-decoration: none; }
@@ -69,7 +71,7 @@
 .page a, .page button { text-underline-offset: 3px; }
 @media (max-width: 680px) {
   .page { padding: 22px 15px 40px; }
-  .header { align-items: flex-start; flex-direction: column; }
+  .header { align-items: flex-start; flex-direction: column; }.headerBrand { align-items: flex-start; gap: 12px; }.headerActions { align-self: flex-end; }
   .puzzleGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .puzzlePiece { min-height: 140px; }
   .revealGrid { grid-template-columns: 1fr; }

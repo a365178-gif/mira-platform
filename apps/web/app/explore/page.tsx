@@ -31,7 +31,7 @@ export default async function ExplorePage({
   const supabase = await createSupabaseServerClient();
   if (!getSupabasePublicConfig() || !supabase) {
     return <main className={styles.page}><div className={styles.shell}>
-      <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link></header>
+      <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link><Link className={styles.backLink} href="/">回首頁</Link></header>
       <p className={styles.notice} role="alert"><strong>探索服務尚未設定</strong><br />請先設定網站端 Supabase URL 與 Publishable Key。</p>
     </div></main>;
   }
@@ -108,6 +108,9 @@ export default async function ExplorePage({
 function PageHeader() {
   return <header className={styles.header}>
     <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link>
-    <Link className={styles.backLink} href="/members/me">會員中心</Link>
+    <nav className={styles.exploreHeaderActions} aria-label="頁面導覽">
+      <Link className={styles.backLink} href="/">回首頁</Link>
+      <Link className={styles.backLink} href="/members/me">會員中心</Link>
+    </nav>
   </header>;
 }

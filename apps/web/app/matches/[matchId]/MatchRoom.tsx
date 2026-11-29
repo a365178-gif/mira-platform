@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { Logo } from '@mira/ui';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
 import { matchRoomTestData } from './match-room-test-data';
 import styles from './match-room.module.css';
@@ -335,8 +336,14 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
   return <main className={styles.page}>
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
-        <Link className={styles.backLink} href="/explore">返回探索</Link>
+        <div className={styles.headerBrand}>
+          <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={42} variant="horizontal" /></Link>
+          <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
+        </div>
+        <nav className={styles.headerActions} aria-label="房間導覽">
+          <Link className={styles.backLink} href="/">回首頁</Link>
+          <Link className={styles.backLink} href="/explore">返回探索</Link>
+        </nav>
       </header>
       {simulationActive ? <p className={styles.simulationBanner} role="status">測試模擬模式已啟用；對方答案與後續操作只在此畫面呈現，不會寫入資料庫。</p> : null}
       {allowPartnerSimulation ? <section className={styles.testTools} aria-label="本機測試工具">

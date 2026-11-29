@@ -3,6 +3,7 @@
 .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 40px; }
 .backLink { color: var(--mira-text-secondary); font-size: 13px; text-decoration: none; }
 .backLink:hover { color: var(--mira-text-primary); }
+.exploreHeaderActions { display: flex; align-items: center; gap: 18px; }
 .intro { margin: 0 0 26px; }
 .eyebrow { margin: 0 0 9px; color: var(--mira-star-purple); font-size: 12px; font-weight: 700; letter-spacing: .1em; }
 .title { margin: 0; font-size: clamp(30px, 5vw, 42px); font-weight: 600; letter-spacing: -.04em; }
@@ -43,4 +44,4 @@
 .signOut { min-height: 44px; padding: 0 16px; border: 1px solid rgb(184 155 255 / 30%); border-radius: 999px; background: transparent; color: var(--mira-text-secondary); cursor: pointer; font: inherit; font-size: 12px; }
 .stageBadge { display: inline-flex; width: fit-content; padding: 6px 10px; border: 1px solid rgb(184 155 255 / 25%); border-radius: 999px; color: var(--mira-star-purple); font-size: 11px; }
 .page a:focus-visible, .page button:focus-visible, .page input:focus-visible, .page select:focus-visible, .page textarea:focus-visible { outline: 2px solid var(--mira-star-purple); outline-offset: 3px; }
-@media (max-width: 560px) { .page { padding: 22px 16px 40px; } .header { margin-bottom: 32px; } .fieldGrid { grid-template-columns: 1fr; } .profileTop { align-items: flex-start; flex-direction: column; } .avatar { width: 94px; height: 94px; } .formActions { align-items: stretch; flex-direction: column; } .formActions > * { width: 100%; text-align: center; } }
+@media (max-width: 560px) { .page { padding: 22px 16px 40px; } .header { margin-bottom: 32px; } .exploreHeaderActions { gap: 12px; } .fieldGrid { grid-template-columns: 1fr; } .profileTop { align-items: flex-start; flex-direction: column; } .avatar { width: 94px; height: 94px; } .formActions { align-items: stretch; flex-direction: column; } .formActions > * { width: 100%; text-align: center; } }

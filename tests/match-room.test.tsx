@@ -48,6 +48,8 @@ describe('MatchRoom immediate and local test interactions', () => {
   it('does not render simulated-partner controls outside the enabled test context', () => {
     render(<MatchRoom initial={initial} userId="viewer-1" />);
     expect(screen.queryByRole('button', { name: '模擬對方完成此階段' })).toBeNull();
+    expect(screen.getByRole('link', { name: '返回 MIRA 首頁' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: '回首頁' }).getAttribute('href')).toBe('/');
   });
 
   it('fills both fictional profiles and stage answers, then advances from 3/4 to 4/4', () => {
