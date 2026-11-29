@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Logo } from '@mira/ui';
+import { MiraBrandLogo } from '../components/MiraBrandLogo';
 import { demoPeople } from './demo-data';
 import { DEMO_RESET_EVENT, requestDemoReset } from '../../lib/demo-reset';
 import styles from './demo.module.css';
@@ -51,7 +51,7 @@ export function DemoExperience() {
   return <main className={styles.page}>
     <div className={styles.shell}>
       <div className={styles.banner} role="status"><span>目前為展示體驗模式（資料不會儲存）</span><span aria-hidden="true">｜</span><Link href="/sign-up">立即建立正式帳號 ↗</Link></div>
-      <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo variant="horizontal" size={44} /></Link><Link className={styles.homeLink} href="/">返回首頁</Link></header>
+      <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={40} subtitle="在茫茫人海，遇見剛好的你。" /></Link><Link className={styles.homeLink} href="/">返回首頁</Link></header>
       <section className={styles.intro}><p className={styles.eyebrow}>MIRA｜覓然 · 互動展示</p><h1>一片一片，慢慢認識。</h1><p>選一位示範對象，聊聊下方的話題，看看共鳴拼圖如何逐步解鎖。</p></section>
       <div className={styles.demoControls}><span>展示控制</span><button onClick={requestDemoReset} type="button">全部重設</button></div>
       <section className={styles.people} aria-label="切換示範對象">{demoPeople.map((item) => <button aria-pressed={person.id === item.id} className={`${styles.personTab} ${person.id === item.id ? styles.personTabActive : ''}`} key={item.id} onClick={() => switchPerson(item.id)} type="button"><span className={`${styles.miniAvatar} ${styles[item.color]}`}>{item.name.slice(0, 1)}</span><span>{item.name}<small>{item.tagline}・{item.occupation}</small></span></button>)}</section>

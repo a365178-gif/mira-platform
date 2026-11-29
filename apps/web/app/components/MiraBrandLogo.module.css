@@ -1,0 +1,10 @@
+.logo { display: inline-flex; min-width: 0; align-items: center; gap: 11px; color: var(--mira-text-primary); text-decoration: none; }
+.mark { display: block; flex: 0 0 auto; overflow: visible; }
+.wordmark { display: grid; min-width: 0; gap: 3px; }
+.name { color: var(--mira-text-primary); font-size: 18px; font-weight: 680; letter-spacing: .045em; line-height: 1.2; white-space: nowrap; }
+.subtitle { color: var(--mira-text-secondary); font-size: 10px; line-height: 1.35; white-space: nowrap; }
+@media (max-width: 480px) {
+  .logo { gap: 8px; }
+  .name { font-size: 16px; }
+  .subtitle { font-size: 9px; }
+}

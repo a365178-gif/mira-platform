@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Logo } from '@mira/ui';
+import { MiraBrandLogo } from '../../components/MiraBrandLogo';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { getSupabasePublicConfig } from '../../../lib/supabase/config';
 import { MemberProfileForm, type MemberProfileInitial } from '../MemberProfileForm';
@@ -25,7 +25,7 @@ export default async function MemberProfilePage() {
   if (!configured || !supabase) {
     return (
       <main className={styles.page}><div className={styles.shell}>
-        <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link><Link className={styles.backLink} href="/">返回首頁</Link></header>
+        <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={42} subtitle="在茫茫人海，遇見剛好的你。" /></Link><Link className={styles.backLink} href="/">返回首頁</Link></header>
         <p className={styles.notice} role="status"><strong>會員服務尚未連接</strong><br />目前沒有 Supabase 專案設定，無法讀取或建立會員資料。</p>
       </div></main>
     );
@@ -43,7 +43,7 @@ export default async function MemberProfilePage() {
     const profileReadError = profileResult.error?.message ?? 'get_current_member_profile() returned no profile row.';
     return (
       <main className={styles.page}><div className={styles.shell}>
-        <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link><Link className={styles.backLink} href="/">返回首頁</Link></header>
+        <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={42} subtitle="在茫茫人海，遇見剛好的你。" /></Link><Link className={styles.backLink} href="/">返回首頁</Link></header>
         <p className={styles.notice} role="alert"><strong>會員資料暫時無法讀取</strong><br />請確認會員資料 RPC 與相關 migrations 已套用。</p>
         <p className={styles.help}>Supabase error.message：<code>{profileReadError}</code></p>
       </div></main>
@@ -88,7 +88,7 @@ export default async function MemberProfilePage() {
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
-        <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link><Link className={styles.backLink} href="/">回到首頁</Link></header>
+        <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={42} subtitle="在茫茫人海，遇見剛好的你。" /></Link><Link className={styles.backLink} href="/">回到首頁</Link></header>
         <section className={styles.intro}>
           <p className={styles.eyebrow}>MIRA｜覓然 · 會員中心</p>
           <h1 className={styles.title}>個人資料</h1>

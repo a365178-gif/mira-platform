@@ -1,4 +1,4 @@
-import { Logo } from '@mira/ui';
+import { MiraBrandLogo } from './components/MiraBrandLogo';
 import styles from './home.module.css';
 import { HomeResonanceCard } from './HomeResonanceCard';
 import { LandingDemoRoom } from './LandingDemoRoom';
@@ -15,7 +15,7 @@ export function HomePage() {
     <main className={styles.page}>
       <div className={styles.ambient} aria-hidden="true" />
       <header className={styles.header}>
-        <a className={styles.brand} href="/" aria-label="MIRA 覓然首頁"><Logo variant="horizontal" size={44} /></a>
+        <a className={styles.brand} href="/" aria-label="MIRA 覓然首頁"><MiraBrandLogo size={42} subtitle="在茫茫人海，遇見剛好的你。" /></a>
         <nav className={styles.nav} aria-label="主要導覽">
           <a href="#features">核心特色</a><a href="#unlock">解鎖機制</a><a href="#safety">安全守護</a><a href="#faq">常見問題</a>
         </nav>
@@ -66,7 +66,7 @@ export function HomePage() {
       <section id="faq" className={styles.faqSection} aria-labelledby="faq-title"><div className={styles.sectionIntro}><p className={styles.eyebrow}>GOOD TO KNOW</p><h2 id="faq-title">常見問題</h2></div><div className={styles.faqList}>{faqs.map(([question, answer]) => <details className={styles.faqItem} key={question}><summary>{question}<span aria-hidden="true">＋</span></summary><p>{answer}</p></details>)}</div></section>
 
       <section className={styles.closing} aria-labelledby="closing-title"><p className={styles.eyebrow}>MIRA｜覓然</p><h2 id="closing-title">讓相遇，回到剛好的步調。</h2><p>從一次真誠探索，開始認識下一個可能。</p><a className={styles.primaryButton} href="/sign-up">開始探索 <span aria-hidden="true">↗</span></a><a className={styles.closingDemoLink} href="/demo">免註冊，搶先體驗介面</a><small>僅限年滿 18 歲成年人；探索須符合帳號啟用資格。</small></section>
-      <footer className={styles.footer}><div className={styles.footerBrand}><Logo variant="horizontal" size={38} /><span>在茫茫人海，遇見剛好的你。</span></div><nav className={styles.footerLinks} aria-label="頁尾連結"><a href="/terms">服務條款</a><a href="/privacy">隱私權政策</a><a href="#safety">安全指南</a></nav><small>© {new Date().getFullYear()} MIRA｜覓然。僅限年滿 18 歲成年人。</small></footer>
+      <footer className={styles.footer}><div className={styles.footerBrand}><MiraBrandLogo showText={false} size={38} /><span>在茫茫人海，遇見剛好的你。</span></div><nav className={styles.footerLinks} aria-label="頁尾連結"><a href="/terms">服務條款</a><a href="/privacy">隱私權政策</a><a href="#safety">安全指南</a></nav><small>© {new Date().getFullYear()} MIRA｜覓然。僅限年滿 18 歲成年人。</small></footer>
     </main>
   );
 }

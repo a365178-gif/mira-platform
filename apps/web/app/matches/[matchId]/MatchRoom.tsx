@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Logo } from '@mira/ui';
+import { MiraBrandLogo } from '../../components/MiraBrandLogo';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
 import { requestDemoReset } from '../../../lib/demo-reset';
 import { createInitialTestRoomState, createResetTestRoomState, matchRoomTestData } from './match-room-test-data';
@@ -410,7 +410,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         {embedded
           ? <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h2 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h2></div>
           : <div className={styles.headerBrand}>
-              <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={42} variant="horizontal" /></Link>
+              <Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={38} subtitle="在茫茫人海，遇見剛好的你。" /></Link>
               <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
             </div>}
         <nav className={styles.headerActions} aria-label="房間導覽">

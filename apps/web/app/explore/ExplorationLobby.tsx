@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Logo } from '@mira/ui';
+import { Button } from '@mira/ui';
+import { MiraBrandLogo } from '../components/MiraBrandLogo';
 import {
   clearDemoProfile,
   readDemoProfile,
@@ -160,7 +161,7 @@ export function ExplorationLobby() {
     <main className={`${styles.page} ${styles.explorePage}`}>
       <div className={`${styles.shell} ${styles.exploreShell}`}>
         <header className={styles.header}>
-          <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={48} variant="horizontal" /></Link>
+          <Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={42} subtitle="在茫茫人海，遇見剛好的你。" /></Link>
           <Link className={styles.homeLink} href="/">
             回首頁
           </Link>
