@@ -1,3 +1,5 @@
+import type { MatchRoomState } from './MatchRoom';
+
 export const matchRoomTestData = {
   self: {
     displayName: '林沐安（測試）',
@@ -33,3 +35,48 @@ export const matchRoomTestData = {
     partner: ['散步逛街區', '咖啡店聊天', '看展覽或博物館'],
   },
 } as const;
+
+export function createFilledTestRoomState(): MatchRoomState {
+  return {
+    matchId: 'local-mira-home-room',
+    currentStage: 3,
+    unlockedPuzzles: 3,
+    stage1Prompt: {
+      question: matchRoomTestData.stage1.question,
+      optionA: matchRoomTestData.stage1.optionA,
+      optionB: matchRoomTestData.stage1.optionB,
+      supplementLabel: matchRoomTestData.stage1.supplementLabel,
+    },
+    stage2Prompt: { question: matchRoomTestData.stage2.question },
+    stage1: {
+      myAnswer: matchRoomTestData.stage1.self,
+      partnerSubmitted: true,
+      revealedAnswers: [
+        { userId: 'mira-demo-self', answer: matchRoomTestData.stage1.self },
+        { userId: 'mira-demo-partner', answer: matchRoomTestData.stage1.partner },
+      ],
+    },
+    stage2: {
+      myAnswer: matchRoomTestData.stage2.self,
+      partnerSubmitted: true,
+      revealedAnswers: [
+        { userId: 'mira-demo-self', answer: matchRoomTestData.stage2.self },
+        { userId: 'mira-demo-partner', answer: matchRoomTestData.stage2.partner },
+      ],
+    },
+    myDateChoices: [...matchRoomTestData.dates.self],
+    partnerDateSubmitted: false,
+    dateConsensus: [],
+    opponent: {
+      id: 'mira-demo-partner',
+      displayName: matchRoomTestData.partner.displayName,
+      city: '台南（示範資料）',
+      interests: matchRoomTestData.partner.interests.split('・'),
+      routine: matchRoomTestData.partner.routine,
+      deepBio: matchRoomTestData.partner.deepBio,
+      relationshipExpectations: matchRoomTestData.partner.expectations,
+      avatarPath: null,
+    },
+    messages: [],
+  };
+}

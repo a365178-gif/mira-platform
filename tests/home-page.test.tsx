@@ -52,4 +52,16 @@ describe('MIRA public home page', () => {
     expect(screen.getByText('4 / 4')).toBeTruthy();
     expect(screen.getByText('✦ 共鳴達成！已解鎖完整檔案')).toBeTruthy();
   });
+
+  it('renders the full prefilled resonance room on the home route', () => {
+    render(<HomePage />);
+
+    expect(screen.getByRole('heading', { name: '拼圖解鎖，讓認識一步步發生。' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '靈魂盲盒' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '日常反差交換' })).toBeTruthy();
+    expect(screen.getByText('3/4 塊')).toBeTruthy();
+    expect(screen.getByText('我喜歡留白，但也享受偶爾說走就走。')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /前往正式探索配對/ }).every((link) => link.getAttribute('href') === '/explore')).toBe(true);
+    expect(screen.getByRole('button', { name: '一鍵解鎖全部拼圖' })).toBeTruthy();
+  });
 });

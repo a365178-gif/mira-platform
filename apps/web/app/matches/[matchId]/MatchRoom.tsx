@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Logo } from '@mira/ui';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
-import { matchRoomTestData } from './match-room-test-data';
+import { createFilledTestRoomState, matchRoomTestData } from './match-room-test-data';
 import styles from './match-room.module.css';
 
 type Answer = { choice?: 'a' | 'b'; supplement?: string; answer?: string };
@@ -44,8 +44,8 @@ const microDates = [
 ];
 const testPartnerDates: string[] = [...matchRoomTestData.dates.partner];
 
-export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: { initial: MatchRoomState; userId: string; allowPartnerSimulation?: boolean }) {
-  const [state, setState] = useState(initial);
+export function MatchRoom({ initial, userId, allowPartnerSimulation = false, embedded = false, initialTestContent = false }: { initial: MatchRoomState; userId: string; allowPartnerSimulation?: boolean; embedded?: boolean; initialTestContent?: boolean }) {
+  const [state, setState] = useState(() => initialTestContent ? createFilledTestRoomState() : initial);
   const [choice, setChoice] = useState<'a' | 'b' | ''>('');
   const [supplement, setSupplement] = useState('');
   const [dailyAnswer, setDailyAnswer] = useState('');
@@ -55,8 +55,8 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [simulationActive, setSimulationActive] = useState(false);
-  const [testContentActive, setTestContentActive] = useState(false);
+  const [simulationActive, setSimulationActive] = useState(initialTestContent);
+  const [testContentActive, setTestContentActive] = useState(initialTestContent);
 
   useEffect(() => {
     if (simulationActive) return;
@@ -333,16 +333,21 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
   const stage1Revealed = state.stage1.revealedAnswers;
   const stage2Revealed = state.stage2.revealedAnswers;
 
-  return <main className={styles.page}>
+  const RoomRoot = embedded ? 'section' : 'main';
+  return <RoomRoot aria-label={embedded ? '完整共鳴拼圖測試房間' : undefined} className={`${styles.page} ${embedded ? styles.embeddedPage : ''}`}>
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div className={styles.headerBrand}>
-          <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={42} variant="horizontal" /></Link>
-          <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
-        </div>
+        {embedded
+          ? <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h2 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h2></div>
+          : <div className={styles.headerBrand}>
+              <Link href="/" aria-label="返回 MIRA 首頁"><Logo size={42} variant="horizontal" /></Link>
+              <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {testContentActive ? matchRoomTestData.partner.displayName : state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
+            </div>}
         <nav className={styles.headerActions} aria-label="房間導覽">
-          <Link className={styles.backLink} href="/">回首頁</Link>
-          <Link className={styles.backLink} href="/explore">返回探索</Link>
+          {embedded ? <Link className={styles.backLink} href="/explore">前往正式探索配對</Link> : <>
+            <Link className={styles.backLink} href="/">回首頁</Link>
+            <Link className={styles.backLink} href="/explore">返回探索</Link>
+          </>}
         </nav>
       </header>
       {simulationActive ? <p className={styles.simulationBanner} role="status">測試模擬模式已啟用；對方答案與後續操作只在此畫面呈現，不會寫入資料庫。</p> : null}
@@ -465,7 +470,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: {
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {notice ? <p className={styles.status} role="status">{notice}</p> : null}
     </div>
-  </main>;
+  </RoomRoot>;
 }
 
 function StageCard({ number, title, subtitle, active, children }: {

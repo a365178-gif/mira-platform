@@ -1,6 +1,7 @@
 import { Logo } from '@mira/ui';
 import styles from './home.module.css';
 import { HomeResonanceCard } from './HomeResonanceCard';
+import { LandingDemoRoom } from './LandingDemoRoom';
 
 const faqs = [
   ['使用 MIRA 需要付費嗎？', '目前網站未公布或收取任何費用。註冊與探索服務的實際方案，請以正式上線公告為準。'],
@@ -32,6 +33,8 @@ export function HomePage() {
         </div>
         <HomeResonanceCard />
       </section>
+
+      <LandingDemoRoom />
 
       <section id="features" className={styles.features} aria-labelledby="features-title">
         <div className={styles.sectionIntro}><p className={styles.eyebrow}>A more thoughtful way to meet</p><h2 id="features-title">讓相遇，比滑過更有意義。</h2><p>把注意力留給真實的交流，從一點共鳴開始認識彼此。</p></div>
