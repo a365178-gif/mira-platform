@@ -70,9 +70,9 @@ export default async function ExplorePage({
   const candidates = (candidatesResult.data ?? []) as CandidateSummary[];
   const matches = (matchesResult.data ?? []) as MatchSummary[];
 
-  return <main className={styles.page}><div className={styles.shell}>
+  return <main className={`${styles.page} ${styles.explorePage}`}><div className={`${styles.shell} ${styles.exploreShell}`}>
     <PageHeader />
-    <section className={styles.intro}>
+    <section className={`${styles.intro} ${styles.exploreIntro}`}>
       <p className={styles.eyebrow}>MIRA｜覓然 · 探索</p>
       <h1 className={styles.title}>慢一點，遇見多一點。</h1>
       <p className={styles.description}>瀏覽已完成成年驗證並啟用探索的會員。</p>
@@ -81,8 +81,8 @@ export default async function ExplorePage({
     {result === 'passed' ? <p className={styles.success} role="status">已略過此對象。</p> : null}
     {result === 'interested' ? <p className={styles.success} role="status">已記錄你的有興趣回覆。</p> : null}
 
-    <section aria-labelledby="matches-heading">
-      <h2 className={styles.sectionTitle} id="matches-heading">已配對成功</h2>
+    <section className={styles.exploreBlock} aria-labelledby="matches-heading">
+      <div className={styles.exploreSectionHeader}><h2 className={styles.sectionTitle} id="matches-heading">已配對成功</h2><span className={styles.exploreCount}>{matches.length} 組</span></div>
       {matches.length ? <div className={styles.candidateList}>
         {matches.map((match) => <article className={styles.candidateCard} key={match.match_id}>
           <h3 className={styles.sectionTitle}>{match.partner_display_name || 'MIRA 會員'}</h3>
@@ -92,8 +92,8 @@ export default async function ExplorePage({
       </div> : <p className={styles.help}>尚無配對紀錄。</p>}
     </section>
 
-    <section aria-labelledby="candidates-heading">
-      <h2 className={styles.sectionTitle} id="candidates-heading">探索會員</h2>
+    <section className={styles.exploreBlock} aria-labelledby="candidates-heading">
+      <div className={styles.exploreSectionHeader}><h2 className={styles.sectionTitle} id="candidates-heading">探索會員</h2><span className={styles.exploreCount}>{candidates.length} 位</span></div>
       {candidates.length ? <div className={styles.candidateList}>
         {candidates.map((candidate) => <article className={styles.candidateCard} key={candidate.id}>
           <h3 className={styles.sectionTitle}>{candidate.display_name || 'MIRA 會員'}</h3>

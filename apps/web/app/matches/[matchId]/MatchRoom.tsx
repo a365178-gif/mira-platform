@@ -351,16 +351,8 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         </nav>
       </header>
       {simulationActive ? <p className={styles.simulationBanner} role="status">測試模擬模式已啟用；對方答案與後續操作只在此畫面呈現，不會寫入資料庫。</p> : null}
-      {allowPartnerSimulation ? <section className={styles.testTools} aria-label="本機測試工具">
-        <div><p className={styles.eyebrow}>單人測試工具</p><p>填入雙方虛構資料，快速檢視拼圖狀態；所有變更僅存在目前畫面。</p></div>
-        <div className={styles.testToolButtons}>
-          <button className={styles.testSimButton} onClick={fillTestContent} type="button">一鍵填入雙方測試內容</button>
-          <button className={styles.testSimButton} onClick={unlockAllTestPuzzles} type="button">一鍵解鎖全部拼圖</button>
-        </div>
-      </section> : null}
-
       <section className={styles.progressSection} aria-label="共鳴解鎖進度">
-        <div className={styles.progressHeader}><h2>拼圖解鎖</h2><span>{state.unlockedPuzzles}/4 塊</span></div>
+        <div className={styles.progressHeader}><div><p className={styles.eyebrow}>共鳴進度</p><h2>拼圖解鎖</h2></div><span className={styles.badge}>{state.unlockedPuzzles}/4 塊</span></div>
         <div className={styles.puzzleGrid}>
           <PuzzlePiece number={1} title="興趣" unlocked={state.unlockedPuzzles >= 2}>
             {state.unlockedPuzzles >= 2 ? testContentActive
@@ -394,8 +386,16 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         </div>
       </section>
 
+      {allowPartnerSimulation ? <section className={styles.testTools} aria-label="本機測試工具">
+        <div className={styles.testToolsIntro}><p className={styles.eyebrow}>展示控制列 · 單人測試</p><p>虛構資料僅供目前畫面預覽，不會寫入資料庫。</p></div>
+        <div className={styles.testToolButtons}>
+          <button className={styles.testSimButton} onClick={fillTestContent} type="button">一鍵填入雙方測試內容</button>
+          <button className={styles.testSimButton} onClick={unlockAllTestPuzzles} type="button">一鍵解鎖全部拼圖</button>
+        </div>
+      </section> : null}
+
       <section className={styles.stages} aria-label="共鳴互動階段">
-        <StageCard number={1} title="靈魂盲盒" subtitle="雙方鎖定答案後，翻牌揭曉並解鎖前兩塊拼圖" active={state.currentStage === 1}>
+        <StageCard number={1} title="靈魂盲盒" subtitle="雙方鎖定答案後，翻牌揭曉並解鎖前兩塊拼圖" badge={stage1Revealed ? '已揭曉' : state.stage1.myAnswer ? '等待對方' : '待作答'} active={state.currentStage === 1}>
           <p className={styles.question}>{state.stage1Prompt.question}</p>
           {stage1Revealed ? <AnswerReveal answers={stage1Revealed} userId={userId} optionA={state.stage1Prompt.optionA} optionB={state.stage1Prompt.optionB} /> : (
             <>
@@ -416,7 +416,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
           )}
         </StageCard>
 
-        {state.currentStage >= 2 ? <StageCard number={2} title="日常反差交換" subtitle="雙方送出日常碎片後，解鎖深度自介與關係期待" active={state.currentStage === 2}>
+        {state.currentStage >= 2 ? <StageCard number={2} title="日常反差交換" subtitle="雙方送出日常碎片後，解鎖深度自介與關係期待" badge={stage2Revealed ? '已揭曉' : state.stage2.myAnswer ? '等待對方' : '待作答'} active={state.currentStage === 2}>
           <p className={styles.question}>{state.stage2Prompt.question}</p>
           {stage2Revealed ? <AnswerReveal answers={stage2Revealed} userId={userId} /> : (
             <>
@@ -432,7 +432,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
           )}
         </StageCard> : null}
 
-        {state.currentStage >= 3 ? <StageCard number={3} title="坦誠相見" subtitle="各選 3 個低壓力行程；雙方完成後只顯示共同選項" active={state.unlockedPuzzles < 4}>
+        {state.currentStage >= 3 ? <StageCard number={3} title="坦誠相見" subtitle="各選 3 個低壓力行程；雙方完成後只顯示共同選項" badge={state.unlockedPuzzles >= 4 ? '已完成' : state.myDateChoices ? '等待對方' : '待選行程'} active={state.unlockedPuzzles < 4}>
           {state.unlockedPuzzles < 4 ? <>
             {state.myDateChoices ? <div className={styles.waitingRow}><p className={styles.status} role="status">{state.partnerDateSubmitted ? '雙方已完成選擇，共同心動行程已揭曉。' : '你的行程已鎖定，等待對方完成選擇…'}</p>{allowPartnerSimulation && !state.partnerDateSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(3)} type="button">模擬對方完成此階段</button> : null}</div> : <div className={styles.waitingRow}><p className={styles.status} role="status">{state.partnerDateSubmitted ? '對方已鎖定 3 個行程，等你完成選擇！' : '請挑選 3 個你想一起嘗試的行程。'}</p>{allowPartnerSimulation && !state.partnerDateSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(3)} type="button">模擬對方完成此階段</button> : null}</div>}
             {!state.myDateChoices ? <form className={styles.form} onSubmit={submitDates}>
@@ -473,11 +473,11 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
   </RoomRoot>;
 }
 
-function StageCard({ number, title, subtitle, active, children }: {
-  number: number; title: string; subtitle: string; active: boolean; children: React.ReactNode;
+function StageCard({ number, title, subtitle, badge, active, children }: {
+  number: number; title: string; subtitle: string; badge: string; active: boolean; children: React.ReactNode;
 }) {
   return <article className={`${styles.stageCard} ${active ? styles.activeStage : ''}`}>
-    <div className={styles.stageHeading}><span className={styles.stageNumber}>0{number}</span><div><h2>{title}</h2><p>{subtitle}</p></div></div>
+    <div className={styles.stageHeading}><span className={styles.stageNumber}>0{number}</span><div className={styles.stageHeadingCopy}><h2>{title}</h2><p>{subtitle}</p></div><span className={styles.badge}>{badge}</span></div>
     <div className={styles.stageBody}>{children}</div>
   </article>;
 }
