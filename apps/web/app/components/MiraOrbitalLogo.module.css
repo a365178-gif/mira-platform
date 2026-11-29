@@ -1,0 +1,3 @@
+.logo { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; vertical-align: middle; }
+.logo :global(svg) { display: block; }
+.withFrame { box-sizing: border-box; border: 1px solid rgb(184 155 255 / 28%); border-radius: 18px; background: linear-gradient(145deg, rgb(106 60 207 / 14%), rgb(25 24 36 / 76%)); box-shadow: inset 0 1px rgb(255 255 255 / 4%); }
