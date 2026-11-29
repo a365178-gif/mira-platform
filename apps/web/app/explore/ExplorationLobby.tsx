@@ -10,6 +10,7 @@ import {
   type DemoProfile,
 } from '../../lib/demo-profile';
 import { Portrait } from './Portrait';
+import { DEMO_RESET_EVENT, requestDemoReset } from '../../lib/demo-reset';
 import {
   calculateCompatibility,
   mockProfiles,
@@ -67,24 +68,28 @@ export function ExplorationLobby() {
     return () => window.clearTimeout(timeout);
   }, [compatibility.reached, stage]);
 
+  useEffect(() => {
+    const reset = () => {
+      setSelectedProfileId(mockProfiles[0].id);
+      setStage(1);
+      setAnswers({});
+      setIsUnlocking(false);
+      setIsAudioPlaying(false);
+      setReplyDraft('');
+      setReplyError('');
+      setSubmittedReply('');
+      setChatOpen(false);
+      setChatDraft('');
+      setChatMessages([]);
+    };
+    window.addEventListener(DEMO_RESET_EVENT, reset);
+    return () => window.removeEventListener(DEMO_RESET_EVENT, reset);
+  }, []);
+
   function chooseProfile(profile: MockProfile) {
     if (profile.id === selectedProfileId) return;
 
     setSelectedProfileId(profile.id);
-    setStage(1);
-    setAnswers({});
-    setIsUnlocking(false);
-    setIsAudioPlaying(false);
-    setReplyDraft('');
-    setReplyError('');
-    setSubmittedReply('');
-    setChatOpen(false);
-    setChatDraft('');
-    setChatMessages([]);
-  }
-
-  function resetExplorationState() {
-    setSelectedProfileId(mockProfiles[0].id);
     setStage(1);
     setAnswers({});
     setIsUnlocking(false);
@@ -445,7 +450,7 @@ export function ExplorationLobby() {
         </div>
 
         <footer className={styles.actions}>
-          <button className={styles.textButton} onClick={resetExplorationState} type="button">重設展示狀態</button>
+          <button className={styles.textButton} onClick={requestDemoReset} type="button">全部重設</button>
           <Button onPress={restartDemo} variant="secondary">
             清除本機示範資料
           </Button>

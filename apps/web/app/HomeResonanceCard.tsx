@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DEMO_RESET_EVENT } from '../lib/demo-reset';
 import styles from './home.module.css';
 
 const topics = ['最近讀到哪句喜歡的話？', '你喜歡什麼樣的夜晚？', '理想的週末怎麼過？'];
@@ -15,6 +16,12 @@ const pieces = ['興趣', '生活作息', '深度自介', '頭像'];
 export function HomeResonanceCard() {
   const [count, setCount] = useState(0);
   const [messages, setMessages] = useState<string[]>([]);
+
+  useEffect(() => {
+    const reset = () => { setCount(0); setMessages([]); };
+    window.addEventListener(DEMO_RESET_EVENT, reset);
+    return () => window.removeEventListener(DEMO_RESET_EVENT, reset);
+  }, []);
 
   function ask(topic: string) {
     if (count >= 4) return;

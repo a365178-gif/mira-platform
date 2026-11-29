@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Logo } from '@mira/ui';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
+import { DEMO_RESET_EVENT, requestDemoReset } from '../../../lib/demo-reset';
 import { createFilledTestRoomState, matchRoomTestData } from './match-room-test-data';
 import styles from './match-room.module.css';
 
@@ -236,7 +237,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     setNotice('已在本機畫面解鎖全部拼圖；測試資料不會寫入資料庫。');
   }
 
-  function resetTestState() {
+  const resetTestState = useCallback(() => {
     if (!allowPartnerSimulation) return;
     setSimulationActive(true);
     setTestContentActive(true);
@@ -254,7 +255,14 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     setMessageDraft('');
     setError('');
     setNotice('測試狀態已重設為 3/4；可以重新體驗最後階段，或重測任一互動階段。');
-  }
+  }, [allowPartnerSimulation, state.matchId, userId]);
+
+  useEffect(() => {
+    if (!allowPartnerSimulation) return;
+    const reset = () => resetTestState();
+    window.addEventListener(DEMO_RESET_EVENT, reset);
+    return () => window.removeEventListener(DEMO_RESET_EVENT, reset);
+  }, [allowPartnerSimulation, resetTestState]);
 
   function replayTestStage(stage: 1 | 2 | 3) {
     if (!allowPartnerSimulation) return;
@@ -448,7 +456,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         <div className={styles.testToolButtons}>
           <button className={styles.testSimButton} onClick={fillTestContent} type="button">一鍵填入雙方測試內容</button>
           <button className={styles.testSimButton} onClick={unlockAllTestPuzzles} type="button">一鍵解鎖全部拼圖</button>
-          <button className={styles.testResetButton} onClick={resetTestState} type="button">重設測試狀態</button>
+          <button className={styles.testResetButton} onClick={requestDemoReset} type="button">全部重設</button>
         </div>
       </section> : null}
 
