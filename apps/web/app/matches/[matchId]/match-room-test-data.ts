@@ -36,7 +36,8 @@ export const matchRoomTestData = {
   },
 } as const;
 
-export function createFilledTestRoomState(): MatchRoomState {
+/** Initial local demo snapshot: both early stages revealed, third stage ready, 3/4 unlocked. */
+export function createInitialTestRoomState(): MatchRoomState {
   return {
     matchId: 'local-mira-home-room',
     currentStage: 3,
@@ -80,3 +81,6 @@ export function createFilledTestRoomState(): MatchRoomState {
     messages: [],
   };
 }
+
+/** Backwards-compatible name used by the landing page demo. */
+export const createFilledTestRoomState = createInitialTestRoomState;

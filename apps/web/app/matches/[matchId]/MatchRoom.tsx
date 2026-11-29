@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Logo } from '@mira/ui';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
 import { DEMO_RESET_EVENT, requestDemoReset } from '../../../lib/demo-reset';
-import { createFilledTestRoomState, matchRoomTestData } from './match-room-test-data';
+import { createInitialTestRoomState, matchRoomTestData } from './match-room-test-data';
 import styles from './match-room.module.css';
 
 type Answer = { choice?: 'a' | 'b'; supplement?: string; answer?: string };
@@ -46,7 +46,7 @@ const microDates = [
 const testPartnerDates: string[] = [...matchRoomTestData.dates.partner];
 
 export function MatchRoom({ initial, userId, allowPartnerSimulation = false, embedded = false, initialTestContent = false }: { initial: MatchRoomState; userId: string; allowPartnerSimulation?: boolean; embedded?: boolean; initialTestContent?: boolean }) {
-  const [state, setState] = useState(() => initialTestContent ? createFilledTestRoomState() : initial);
+  const [state, setState] = useState(() => initialTestContent ? createInitialTestRoomState() : initial);
   const [choice, setChoice] = useState<'a' | 'b' | ''>('');
   const [supplement, setSupplement] = useState('');
   const [dailyAnswer, setDailyAnswer] = useState('');
@@ -58,14 +58,17 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
   const [notice, setNotice] = useState('');
   const [simulationActive, setSimulationActive] = useState(initialTestContent);
   const [testContentActive, setTestContentActive] = useState(initialTestContent);
+  const stateRevisionRef = useRef(0);
 
   useEffect(() => {
     if (simulationActive) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
+    let active = true;
     const syncLatest = async () => {
+      const requestRevision = stateRevisionRef.current;
       const { data, error: stateError } = await supabase.rpc('get_match_room_state', { p_match_id: state.matchId });
-      if (!stateError && data) setState(data as unknown as MatchRoomState);
+      if (active && requestRevision === stateRevisionRef.current && !stateError && data) setState(data as unknown as MatchRoomState);
     };
     const channel = supabase.channel(`match-room-${state.matchId}`)
       .on('postgres_changes', {
@@ -93,7 +96,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         filter: `match_id=eq.${state.matchId}`,
       }, () => { void syncLatest(); })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { active = false; void supabase.removeChannel(channel); };
   }, [simulationActive, state.matchId]);
 
   useEffect(() => {
@@ -111,7 +114,9 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     setNotice(message);
     const supabase = createSupabaseBrowserClient();
     if (!supabase || simulationActive) return;
+    const requestRevision = stateRevisionRef.current;
     const { data, error: stateError } = await supabase.rpc('get_match_room_state', { p_match_id: state.matchId });
+    if (requestRevision !== stateRevisionRef.current) return;
     if (stateError || !data) {
       setError('已送出，但房間狀態同步稍有延遲。請稍後再試。');
       return;
@@ -121,6 +126,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
   function simulatePartner(stage: 1 | 2 | 3) {
     if (!allowPartnerSimulation) return;
+    stateRevisionRef.current += 1;
     setSimulationActive(true);
     setError('');
     setNotice('測試模擬模式已啟用；後續互動只更新此畫面，不會寫入資料庫。');
@@ -161,6 +167,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
   function fillTestContent() {
     if (!allowPartnerSimulation) return;
+    stateRevisionRef.current += 1;
     setSimulationActive(true);
     setTestContentActive(true);
     setChoice(matchRoomTestData.stage1.self.choice);
@@ -204,6 +211,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
   function unlockAllTestPuzzles() {
     if (!allowPartnerSimulation) return;
+    stateRevisionRef.current += 1;
     fillTestContent();
     setState((current) => ({
       ...current,
@@ -239,9 +247,10 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
   const resetTestState = useCallback(() => {
     if (!allowPartnerSimulation) return;
+    stateRevisionRef.current += 1;
     setSimulationActive(true);
     setTestContentActive(true);
-    const resetState = createFilledTestRoomState();
+    const resetState = createInitialTestRoomState();
     setState({
       ...resetState,
       matchId: state.matchId,
@@ -253,6 +262,8 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     setDailyAnswer(matchRoomTestData.stage2.self.answer);
     setSelectedDates([...matchRoomTestData.dates.self]);
     setMessageDraft('');
+    setAvatarUrl('');
+    setBusy(false);
     setError('');
     setNotice('測試狀態已重設為 3/4；可以重新體驗最後階段，或重測任一互動階段。');
   }, [allowPartnerSimulation, state.matchId, userId]);
@@ -266,6 +277,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
   function replayTestStage(stage: 1 | 2 | 3) {
     if (!allowPartnerSimulation) return;
+    stateRevisionRef.current += 1;
     setSimulationActive(true);
     setTestContentActive(true);
     setError('');
@@ -329,7 +341,9 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     }
     const supabase = createSupabaseBrowserClient();
     if (!supabase) { setBusy(false); setError('目前無法連接共鳴房間。'); return; }
+    const requestRevision = stateRevisionRef.current;
     const { error: submitError } = await supabase.rpc('submit_match_stage_answer', { p_match_id: state.matchId, p_answer: answer });
+    if (requestRevision !== stateRevisionRef.current) return;
     setBusy(false);
     if (submitError) { setError('答案未能鎖定，請確認房間仍有效後再試。'); return; }
     setState((current) => stage === 1
@@ -353,10 +367,12 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     }
     const supabase = createSupabaseBrowserClient();
     if (!supabase) { setBusy(false); setError('目前無法連接共鳴房間。'); return; }
+    const requestRevision = stateRevisionRef.current;
     const { error: submitError } = await supabase.rpc('submit_micro_date_choices', {
       p_match_id: state.matchId,
       p_choices: selectedDates,
     });
+    if (requestRevision !== stateRevisionRef.current) return;
     setBusy(false);
     if (submitError) { setError('行程選擇未能鎖定，請稍後再試。'); return; }
     setState((current) => ({ ...current, myDateChoices: selectedDates }));
@@ -377,11 +393,13 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     }
     const supabase = createSupabaseBrowserClient();
     if (!supabase) { setBusy(false); setError('目前無法連接共鳴房間。'); return; }
+    const requestRevision = stateRevisionRef.current;
     const { error: sendError } = await supabase.from('match_room_messages').insert({
       match_id: state.matchId,
       user_id: userId,
       body,
     });
+    if (requestRevision !== stateRevisionRef.current) return;
     setBusy(false);
     if (sendError) { setError('留言未能送出，請稍後再試。'); return; }
     setMessageDraft('');

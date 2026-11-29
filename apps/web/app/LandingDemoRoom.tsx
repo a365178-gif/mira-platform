@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { MatchRoom } from './matches/[matchId]/MatchRoom';
-import { createFilledTestRoomState } from './matches/[matchId]/match-room-test-data';
+import { createInitialTestRoomState } from './matches/[matchId]/match-room-test-data';
 import styles from './landing-demo-room.module.css';
 
 export function LandingDemoRoom() {
@@ -14,7 +14,7 @@ export function LandingDemoRoom() {
     <MatchRoom
       allowPartnerSimulation
       embedded
-      initial={createFilledTestRoomState()}
+      initial={createInitialTestRoomState()}
       initialTestContent
       userId="mira-demo-self"
     />
