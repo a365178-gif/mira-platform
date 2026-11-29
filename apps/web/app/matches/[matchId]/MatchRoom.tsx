@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link';
 import { Logo } from '@mira/ui';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
-import { DEMO_RESET_EVENT, requestDemoReset } from '../../../lib/demo-reset';
-import { createInitialTestRoomState, matchRoomTestData } from './match-room-test-data';
+import { requestDemoReset } from '../../../lib/demo-reset';
+import { createInitialTestRoomState, createResetTestRoomState, matchRoomTestData } from './match-room-test-data';
 import styles from './match-room.module.css';
 
 type Answer = { choice?: 'a' | 'b'; supplement?: string; answer?: string };
@@ -250,30 +250,17 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     stateRevisionRef.current += 1;
     setSimulationActive(true);
     setTestContentActive(true);
-    const resetState = createInitialTestRoomState();
-    setState({
-      ...resetState,
-      matchId: state.matchId,
-      stage1: { ...resetState.stage1, revealedAnswers: resetState.stage1.revealedAnswers?.map((item) => ({ ...item, userId: item.userId === 'mira-demo-self' ? userId : item.userId })) ?? null },
-      stage2: { ...resetState.stage2, revealedAnswers: resetState.stage2.revealedAnswers?.map((item) => ({ ...item, userId: item.userId === 'mira-demo-self' ? userId : item.userId })) ?? null },
-    });
-    setChoice(matchRoomTestData.stage1.self.choice);
-    setSupplement(matchRoomTestData.stage1.self.supplement);
-    setDailyAnswer(matchRoomTestData.stage2.self.answer);
-    setSelectedDates([...matchRoomTestData.dates.self]);
+    setState(createResetTestRoomState(state.matchId));
+    setChoice('');
+    setSupplement('');
+    setDailyAnswer('');
+    setSelectedDates([]);
     setMessageDraft('');
     setAvatarUrl('');
     setBusy(false);
     setError('');
-    setNotice('測試狀態已重設為 3/4；可以重新體驗最後階段，或重測任一互動階段。');
-  }, [allowPartnerSimulation, state.matchId, userId]);
-
-  useEffect(() => {
-    if (!allowPartnerSimulation) return;
-    const reset = () => resetTestState();
-    window.addEventListener(DEMO_RESET_EVENT, reset);
-    return () => window.removeEventListener(DEMO_RESET_EVENT, reset);
-  }, [allowPartnerSimulation, resetTestState]);
+    setNotice('全部測試狀態已回到初始畫面：0/4，等待第一階作答。');
+  }, [allowPartnerSimulation, state.matchId]);
 
   function replayTestStage(stage: 1 | 2 | 3) {
     if (!allowPartnerSimulation) return;
@@ -474,7 +461,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         <div className={styles.testToolButtons}>
           <button className={styles.testSimButton} onClick={fillTestContent} type="button">一鍵填入雙方測試內容</button>
           <button className={styles.testSimButton} onClick={unlockAllTestPuzzles} type="button">一鍵解鎖全部拼圖</button>
-          <button className={styles.testResetButton} onClick={requestDemoReset} type="button">全部重設</button>
+          <button className={styles.testResetButton} onClick={() => { resetTestState(); requestDemoReset(); }} type="button">全部重設</button>
         </div>
       </section> : null}
 

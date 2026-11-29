@@ -82,5 +82,22 @@ export function createInitialTestRoomState(): MatchRoomState {
   };
 }
 
+/** Clearly empty stage-one snapshot used by the explicit reset control. */
+export function createResetTestRoomState(matchId = 'local-mira-home-room'): MatchRoomState {
+  const initial = createInitialTestRoomState();
+  return {
+    ...initial,
+    matchId,
+    currentStage: 1,
+    unlockedPuzzles: 0,
+    stage1: { myAnswer: null, partnerSubmitted: false, revealedAnswers: null },
+    stage2: { myAnswer: null, partnerSubmitted: false, revealedAnswers: null },
+    myDateChoices: null,
+    partnerDateSubmitted: false,
+    dateConsensus: [],
+    messages: [],
+  };
+}
+
 /** Backwards-compatible name used by the landing page demo. */
 export const createFilledTestRoomState = createInitialTestRoomState;
