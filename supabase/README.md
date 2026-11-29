@@ -46,15 +46,43 @@ verification writes and profile activation are server-owned. Discovery RPCs
 require an active, verified adult profile. Never expose a Supabase `service_role`
 key to an app client.
 
-### Local development activation test
+### Local exploration and match fixtures
 
-The `self_attested_test` method and `test_activate_adult_member` RPC exist only
-to exercise discovery flows against a development Supabase project. The Next.js
-route additionally requires `NODE_ENV=development`, `MIRA_TEST_MODE=true`, an
-authenticated same-origin request, and a server-only `SUPABASE_SERVICE_ROLE_KEY`.
-It activates only the signed-in user and stores no date of birth. This is not a
-trusted age verification and must never be enabled in production. Keep the
-service role key only in the server's uncommitted `.env.local` file.
+`supabase/seed.sql` creates two fixed local-only users with the
+`local_test_fixture` verification method. The fixture is clearly distinct from
+provider or manual verification, and the seed is loaded only by a local
+`supabase db reset`. The former self-attestation activation RPC is revoked and
+dropped by the latest migration. Regular sign-up and profile editing never
+activate a test or real member.
+
+To use the fixtures:
+
+1. Install and start the Supabase CLI locally, then run `pnpm db:local:reset`.
+2. Copy the local API URL and anon/publishable key from `pnpm db:local:status`
+   into `apps/web/.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
+   Ensure the URL is `http://localhost:54321` or another loopback address. Do
+   not point test mode at a hosted project.
+3. Add `MIRA_TEST_MODE=true` to `apps/web/.env.local`, then run
+   `pnpm dev:web`. This switch is server-only, is never `NEXT_PUBLIC_*`, and is
+   honored only when `NODE_ENV=development` and Supabase is loopback.
+4. Sign in as `mira-test-a@example.test` or `mira-test-b@example.test`; both
+   use password `MiraLocalTest2026!`. These fixed accounts exist only in the
+   reset local database. Resetting it restores their clean state.
+
+For a reciprocal match, sign in as A and choose **有興趣** on B. Open a second
+browser profile or private window, sign in as B, and choose **有興趣** on A.
+The existing `start_exploration` and `record_exploration_response` RPCs create
+the match with the normal rules. Each account then sees the match and can enter
+the room. Complete each of the three stages with both accounts; the room reveals
+profile details and avatar according to the existing unlock rules, then enables
+message send/receive. Candidate lists exclude yourself, anyone you already
+responded to, and existing matches.
+
+This does not add a production bypass: production fails the `NODE_ENV` guard,
+and the app also rejects hosted Supabase URLs. Production RLS and the trusted
+adult-verification requirement remain in force. Never run the local seed against
+a hosted database or deploy `MIRA_TEST_MODE`.
 
 ## Three-stage exploration
 
@@ -92,7 +120,10 @@ match is active:
 4. `match_room_messages` allows participants to read and insert messages only
    after all four pieces are unlocked. Avatar Storage reads follow the same
    gate. The migration adds `match_room_messages` to the `supabase_realtime`
-   publication when that publication exists. `get_current_member_profile()`
+   publication when that publication exists. `20261129010000_realtime_match_room_progress.sql`
+   adds stage answers, date choices, and progress updates to the publication;
+   the web client re-reads `get_match_room_state()` after a submit and when a
+   room change notification arrives. `get_current_member_profile()`
    keeps private profile columns readable to the owner, while
    `list_exploration_candidates()` and `list_user_matches()` return only the
    fields needed by their pages.

@@ -6,6 +6,9 @@
   "scripts": {
     "dev:web": "pnpm --filter @mira/web dev",
     "dev:mobile": "pnpm --filter @mira/mobile start",
+    "db:local:start": "supabase start",
+    "db:local:reset": "supabase db reset",
+    "db:local:status": "supabase status",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present typecheck"

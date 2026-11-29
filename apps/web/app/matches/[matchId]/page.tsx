@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { getSupabasePublicConfig } from '../../../lib/supabase/config';
+import { isLocalMiraTestMode } from '../../../lib/supabase/test-mode';
 import { MatchRoom, type MatchRoomState } from './MatchRoom';
 import styles from './match-room.module.css';
 
@@ -22,5 +23,5 @@ export default async function MatchRoomPage({ params }: { params: Promise<{ matc
   const { data, error } = await supabase.rpc('get_match_room_state', { p_match_id: matchId });
   if (error || !data) notFound();
 
-  return <MatchRoom initial={data as unknown as MatchRoomState} userId={user.id} />;
+  return <MatchRoom initial={data as unknown as MatchRoomState} userId={user.id} allowPartnerSimulation={isLocalMiraTestMode()} />;
 }

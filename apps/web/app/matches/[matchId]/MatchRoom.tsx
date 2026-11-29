@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
 import styles from './match-room.module.css';
 
@@ -42,8 +41,7 @@ const microDates = [
   '夜市分食小吃', '看展覽或博物館', '公園野餐', '一起做甜點',
 ];
 
-export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId: string }) {
-  const router = useRouter();
+export function MatchRoom({ initial, userId, allowPartnerSimulation = false }: { initial: MatchRoomState; userId: string; allowPartnerSimulation?: boolean }) {
   const [state, setState] = useState(initial);
   const [choice, setChoice] = useState<'a' | 'b' | ''>('');
   const [supplement, setSupplement] = useState('');
@@ -54,23 +52,44 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-
-  useEffect(() => setState(initial), [initial]);
+  const [simulationActive, setSimulationActive] = useState(false);
 
   useEffect(() => {
-    if (state.unlockedPuzzles !== 4) return;
+    if (simulationActive) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
+    const syncLatest = async () => {
+      const { data, error: stateError } = await supabase.rpc('get_match_room_state', { p_match_id: state.matchId });
+      if (!stateError && data) setState(data as unknown as MatchRoomState);
+    };
     const channel = supabase.channel(`match-room-${state.matchId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'match_stage_answers',
+        filter: `match_id=eq.${state.matchId}`,
+      }, () => { void syncLatest(); })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'match_stage_progress',
+        filter: `match_id=eq.${state.matchId}`,
+      }, () => { void syncLatest(); })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'match_micro_date_choices',
+        filter: `match_id=eq.${state.matchId}`,
+      }, () => { void syncLatest(); })
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'match_room_messages',
         filter: `match_id=eq.${state.matchId}`,
-      }, () => router.refresh())
+      }, () => { void syncLatest(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [router, state.matchId, state.unlockedPuzzles]);
+  }, [simulationActive, state.matchId]);
 
   useEffect(() => {
     let active = true;
@@ -83,9 +102,57 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
     return () => { active = false; };
   }, [state.opponent.avatarPath, state.unlockedPuzzles]);
 
-  function refreshRoom(message: string) {
+  async function refreshRoom(message: string) {
     setNotice(message);
-    router.refresh();
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase || simulationActive) return;
+    const { data, error: stateError } = await supabase.rpc('get_match_room_state', { p_match_id: state.matchId });
+    if (stateError || !data) {
+      setError('已送出，但房間狀態同步稍有延遲。請稍後再試。');
+      return;
+    }
+    setState(data as unknown as MatchRoomState);
+  }
+
+  function simulatePartner(stage: 1 | 2 | 3) {
+    if (!allowPartnerSimulation) return;
+    setSimulationActive(true);
+    setError('');
+    setNotice('測試模擬模式已啟用；後續互動只更新此畫面，不會寫入資料庫。');
+    setState((current) => {
+      if (stage === 1) {
+        const partnerAnswer: Answer = { choice: current.stage1.myAnswer?.choice === 'a' ? 'b' : 'a', supplement: '模擬對方：我也喜歡先聽聽不同的想法。' };
+        const bothSubmitted = Boolean(current.stage1.myAnswer);
+        return {
+          ...current,
+          currentStage: bothSubmitted ? 2 : 1,
+          unlockedPuzzles: bothSubmitted ? 2 : current.unlockedPuzzles,
+          stage1: { ...current.stage1, partnerSubmitted: true, revealedAnswers: bothSubmitted ? [
+            { userId, answer: current.stage1.myAnswer! }, { userId: current.opponent.id, answer: partnerAnswer },
+          ] : null },
+        };
+      }
+      if (stage === 2) {
+        const partnerAnswer: Answer = { answer: '模擬對方：工作時很投入，休息時會關掉通知，去附近散散步。' };
+        const bothSubmitted = Boolean(current.stage2.myAnswer);
+        return {
+          ...current,
+          currentStage: bothSubmitted ? 3 : 2,
+          unlockedPuzzles: bothSubmitted ? 3 : current.unlockedPuzzles,
+          stage2: { ...current.stage2, partnerSubmitted: true, revealedAnswers: bothSubmitted ? [
+            { userId, answer: current.stage2.myAnswer! }, { userId: current.opponent.id, answer: partnerAnswer },
+          ] : null },
+        };
+      }
+      const partnerChoices = ['散步逛街區', '咖啡店聊天', '看展覽或博物館'];
+      const bothSubmitted = Boolean(current.myDateChoices);
+      return {
+        ...current,
+        unlockedPuzzles: bothSubmitted ? 4 : current.unlockedPuzzles,
+        partnerDateSubmitted: true,
+        dateConsensus: bothSubmitted ? current.myDateChoices!.filter((item) => partnerChoices.includes(item)) : current.dateConsensus,
+      };
+    });
   }
 
   async function submitStageAnswer(event: FormEvent<HTMLFormElement>, stage: 1 | 2) {
@@ -96,42 +163,74 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
       : { answer: dailyAnswer.trim() };
     if (stage === 1 && !choice) { setError('請先選擇一個答案。'); return; }
     if (stage === 2 && !dailyAnswer.trim()) { setError('請先寫下一段日常碎片。'); return; }
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) { setError('目前無法連接共鳴房間。'); return; }
     setBusy(true);
-    const { error: submitError } = await supabase.rpc('submit_match_stage_answer', {
-      p_match_id: state.matchId,
-      p_answer: answer,
-    });
+    if (simulationActive) {
+      setState((current) => {
+        if (stage === 1) {
+          const bothSubmitted = current.stage1.partnerSubmitted;
+          return { ...current, currentStage: bothSubmitted ? 2 : 1, unlockedPuzzles: bothSubmitted ? 2 : current.unlockedPuzzles, stage1: { ...current.stage1, myAnswer: answer, revealedAnswers: bothSubmitted ? [
+            { userId, answer }, { userId: current.opponent.id, answer: { choice: answer.choice === 'a' ? 'b' : 'a', supplement: '模擬對方：我也喜歡先聽聽不同的想法。' } },
+          ] : null } };
+        }
+        const bothSubmitted = current.stage2.partnerSubmitted;
+        return { ...current, currentStage: bothSubmitted ? 3 : 2, unlockedPuzzles: bothSubmitted ? 3 : current.unlockedPuzzles, stage2: { ...current.stage2, myAnswer: answer, revealedAnswers: bothSubmitted ? [
+          { userId, answer }, { userId: current.opponent.id, answer: { answer: '模擬對方：工作時很投入，休息時會關掉通知，去附近散散步。' } },
+        ] : null } };
+      });
+      setBusy(false);
+      setNotice('你的內容已在測試畫面送出。');
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setBusy(false); setError('目前無法連接共鳴房間。'); return; }
+    const { error: submitError } = await supabase.rpc('submit_match_stage_answer', { p_match_id: state.matchId, p_answer: answer });
     setBusy(false);
     if (submitError) { setError('答案未能鎖定，請確認房間仍有效後再試。'); return; }
-    refreshRoom('答案已鎖定；待雙方都送出後揭曉。');
+    setState((current) => stage === 1
+      ? { ...current, stage1: { ...current.stage1, myAnswer: answer } }
+      : { ...current, stage2: { ...current.stage2, myAnswer: answer } });
+    await refreshRoom('答案已鎖定；待雙方都送出後揭曉。');
   }
 
   async function submitDates(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     if (selectedDates.length !== 3) { setError('請選擇 3 個想去的行程。'); return; }
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) { setError('目前無法連接共鳴房間。'); return; }
     setBusy(true);
+    if (simulationActive) {
+      setState((current) => ({ ...current, myDateChoices: selectedDates, unlockedPuzzles: current.partnerDateSubmitted ? 4 : current.unlockedPuzzles, dateConsensus: current.partnerDateSubmitted
+        ? selectedDates.filter((item) => ['散步逛街區', '咖啡店聊天', '看展覽或博物館'].includes(item))
+        : current.dateConsensus }));
+      setBusy(false);
+      setNotice('你的行程已在測試畫面鎖定。');
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setBusy(false); setError('目前無法連接共鳴房間。'); return; }
     const { error: submitError } = await supabase.rpc('submit_micro_date_choices', {
       p_match_id: state.matchId,
       p_choices: selectedDates,
     });
     setBusy(false);
     if (submitError) { setError('行程選擇未能鎖定，請稍後再試。'); return; }
-    refreshRoom('你的 3 個行程已鎖定；等對方完成後會揭曉共識。');
+    setState((current) => ({ ...current, myDateChoices: selectedDates }));
+    await refreshRoom('你的 3 個行程已鎖定；等對方完成後會揭曉共識。');
   }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = messageDraft.trim();
     if (!body) return;
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) { setError('目前無法連接共鳴房間。'); return; }
     setError('');
     setBusy(true);
+    if (simulationActive) {
+      setState((current) => ({ ...current, messages: [...current.messages, { id: `local-${Date.now()}`, userId, body, createdAt: new Date().toISOString() }] }));
+      setMessageDraft('');
+      setBusy(false);
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setBusy(false); setError('目前無法連接共鳴房間。'); return; }
     const { error: sendError } = await supabase.from('match_room_messages').insert({
       match_id: state.matchId,
       user_id: userId,
@@ -140,7 +239,8 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
     setBusy(false);
     if (sendError) { setError('留言未能送出，請稍後再試。'); return; }
     setMessageDraft('');
-    refreshRoom('留言已送出。');
+    setState((current) => ({ ...current, messages: [...current.messages, { id: `pending-${Date.now()}`, userId, body, createdAt: new Date().toISOString() }] }));
+    await refreshRoom('留言已送出。');
   }
 
   function toggleDate(date: string) {
@@ -158,6 +258,7 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
         <div><p className={styles.eyebrow}>MIRA｜覓然 · 共鳴解鎖房間</p><h1 className={styles.title}>和 {state.opponent.displayName || '這位會員'} 慢慢靠近</h1></div>
         <Link className={styles.backLink} href="/explore">返回探索</Link>
       </header>
+      {simulationActive ? <p className={styles.simulationBanner} role="status">測試模擬模式已啟用；對方答案與後續操作只在此畫面呈現，不會寫入資料庫。</p> : null}
 
       <section className={styles.progressSection} aria-label="共鳴解鎖進度">
         <div className={styles.progressHeader}><h2>拼圖解鎖</h2><span>{state.unlockedPuzzles}/4 塊</span></div>
@@ -189,9 +290,9 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
           <p className={styles.question}>{state.stage1Prompt.question}</p>
           {stage1Revealed ? <AnswerReveal answers={stage1Revealed} userId={userId} optionA={state.stage1Prompt.optionA} optionB={state.stage1Prompt.optionB} /> : (
             <>
-              {state.stage1.myAnswer ? <p className={styles.status} role="status">{state.stage1.partnerSubmitted ? '對方也已鎖定，正在同步翻牌…' : '答案已鎖定，對方思考中…'}</p>
-                : state.stage1.partnerSubmitted ? <p className={styles.status} role="status">已鎖定答案，等你翻牌！</p>
-                  : <p className={styles.status} role="status">對方思考中…</p>}
+              {state.stage1.myAnswer ? <div className={styles.waitingRow}><p className={styles.status} role="status">{state.stage1.partnerSubmitted ? '對方也已鎖定，正在同步翻牌…' : '答案已鎖定，對方思考中…'}</p>{allowPartnerSimulation && !state.stage1.partnerSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(1)} type="button">模擬對方完成此階段</button> : null}</div>
+                : state.stage1.partnerSubmitted ? <p className={styles.status} role="status">對方已鎖定答案，等你送出。</p>
+                  : <div className={styles.waitingRow}><p className={styles.status} role="status">對方思考中…</p>{allowPartnerSimulation ? <button className={styles.testSimButton} onClick={() => simulatePartner(1)} type="button">模擬對方完成此階段</button> : null}</div>}
               {!state.stage1.myAnswer && state.currentStage === 1 ? <form className={styles.form} onSubmit={(event) => submitStageAnswer(event, 1)}>
                 <fieldset className={styles.options} disabled={busy}>
                   <legend>選擇比較像你的答案</legend>
@@ -210,9 +311,9 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
           <p className={styles.question}>{state.stage2Prompt.question}</p>
           {stage2Revealed ? <AnswerReveal answers={stage2Revealed} userId={userId} /> : (
             <>
-              {state.stage2.myAnswer ? <p className={styles.status} role="status">{state.stage2.partnerSubmitted ? '對方也已送出，正在揭曉…' : '答案已鎖定，對方思考中…'}</p>
-                : state.stage2.partnerSubmitted ? <p className={styles.status} role="status">已鎖定答案，等你翻牌！</p>
-                  : <p className={styles.status} role="status">對方思考中…</p>}
+              {state.stage2.myAnswer ? <div className={styles.waitingRow}><p className={styles.status} role="status">{state.stage2.partnerSubmitted ? '對方也已送出，正在揭曉…' : '答案已鎖定，對方思考中…'}</p>{allowPartnerSimulation && !state.stage2.partnerSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(2)} type="button">模擬對方完成此階段</button> : null}</div>
+                : state.stage2.partnerSubmitted ? <p className={styles.status} role="status">對方已送出內容，等你提交。</p>
+                  : <div className={styles.waitingRow}><p className={styles.status} role="status">對方思考中…</p>{allowPartnerSimulation ? <button className={styles.testSimButton} onClick={() => simulatePartner(2)} type="button">模擬對方完成此階段</button> : null}</div>}
               {!state.stage2.myAnswer && state.currentStage === 2 ? <form className={styles.form} onSubmit={(event) => submitStageAnswer(event, 2)}>
                 <label className={styles.label} htmlFor="stage-two-answer">你的日常碎片</label>
                 <textarea className={styles.textarea} disabled={busy} id="stage-two-answer" maxLength={500} onChange={(event) => setDailyAnswer(event.target.value)} placeholder="寫下你願意分享的一小段日常…" required value={dailyAnswer} />
@@ -224,7 +325,7 @@ export function MatchRoom({ initial, userId }: { initial: MatchRoomState; userId
 
         {state.currentStage >= 3 ? <StageCard number={3} title="坦誠相見" subtitle="各選 3 個低壓力行程；雙方完成後只顯示共同選項" active={state.unlockedPuzzles < 4}>
           {state.unlockedPuzzles < 4 ? <>
-            {state.myDateChoices ? <p className={styles.status} role="status">{state.partnerDateSubmitted ? '雙方已完成選擇，共同心動行程已揭曉。' : '你的行程已鎖定，等待對方完成選擇…'}</p> : <p className={styles.status} role="status">{state.partnerDateSubmitted ? '對方已鎖定 3 個行程，等你完成選擇！' : '請挑選 3 個你想一起嘗試的行程。'}</p>}
+            {state.myDateChoices ? <div className={styles.waitingRow}><p className={styles.status} role="status">{state.partnerDateSubmitted ? '雙方已完成選擇，共同心動行程已揭曉。' : '你的行程已鎖定，等待對方完成選擇…'}</p>{allowPartnerSimulation && !state.partnerDateSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(3)} type="button">模擬對方完成此階段</button> : null}</div> : <div className={styles.waitingRow}><p className={styles.status} role="status">{state.partnerDateSubmitted ? '對方已鎖定 3 個行程，等你完成選擇！' : '請挑選 3 個你想一起嘗試的行程。'}</p>{allowPartnerSimulation && !state.partnerDateSubmitted ? <button className={styles.testSimButton} onClick={() => simulatePartner(3)} type="button">模擬對方完成此階段</button> : null}</div>}
             {!state.myDateChoices ? <form className={styles.form} onSubmit={submitDates}>
               <fieldset className={styles.dateOptions} disabled={busy}>
                 <legend>微約會暗中配對卡 · 已選 {selectedDates.length}/3</legend>

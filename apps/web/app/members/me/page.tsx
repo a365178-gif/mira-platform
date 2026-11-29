@@ -5,12 +5,21 @@ import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { getSupabasePublicConfig } from '../../../lib/supabase/config';
 import { MemberProfileForm, type MemberProfileInitial } from '../MemberProfileForm';
 import styles from '../member.module.css';
+import { isLocalMiraTestMode } from '../../../lib/supabase/test-mode';
 
 export const dynamic = 'force-dynamic';
 
 export default async function MemberProfilePage() {
   const configured = Boolean(getSupabasePublicConfig());
-  const testAgeVerificationEnabled = process.env.NODE_ENV === 'development' && process.env.MIRA_TEST_MODE === 'true';
+  const localTestMode = isLocalMiraTestMode();
+  const testModeDiagnostics = process.env.NODE_ENV === 'production' ? null : {
+    nodeEnv: process.env.NODE_ENV ?? '(unset)',
+    miraTestMode: process.env.MIRA_TEST_MODE === 'true'
+      ? 'true'
+      : process.env.MIRA_TEST_MODE
+        ? 'set but not exactly true'
+        : 'unset',
+  };
   const supabase = await createSupabaseServerClient();
 
   if (!configured || !supabase) {
@@ -72,7 +81,8 @@ export default async function MemberProfilePage() {
     avatarUrl,
     canExplore: accessResult.error ? null : accessResult.data === true,
     accessError: accessResult.error?.message ?? null,
-    testAgeVerificationEnabled,
+    localTestMode,
+    testModeDiagnostics,
   };
 
   return (

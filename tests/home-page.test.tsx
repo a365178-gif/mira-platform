@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@mira/ui', () => ({
@@ -10,23 +10,46 @@ import { HomePage } from '../apps/web/app/HomePage';
 afterEach(cleanup);
 
 describe('MIRA public home page', () => {
-  it('introduces recommendation and the connected exploration flow', () => {
+  it('introduces resonance features, progressive unlocking, and the exploration flow', () => {
     render(<HomePage />);
 
     expect(screen.getByRole('heading', { name: '在茫茫人海，遇見剛好的你。' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '每日精選推薦' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '自由探索' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '探索會員' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '有興趣或略過' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '配對成功' })).toBeTruthy();
-    expect(screen.getAllByText(/探索與雙向配對已接通/).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/explore')).toBe(true);
+    expect(screen.getByRole('heading', { name: '拒絕盲目滑卡' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '4 塊拼圖漸進解鎖' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '專屬共鳴聊天室' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '建立真實檔案' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '匹配合拍對象' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '互動解鎖拼圖' })).toBeTruthy();
+    expect(screen.getByText(/本卡為互動展示/)).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/sign-up')).toBe(true);
+  });
+
+  it('provides four accessible FAQ disclosures and legal pages', () => {
+    render(<HomePage />);
+
+    expect(screen.getAllByText(/使用 MIRA 需要付費嗎|四塊共鳴拼圖如何解鎖|我的個人資料會公開嗎|MIRA 如何保障安全/).length).toBe(4);
+    expect(screen.getByRole('link', { name: '服務條款' }).getAttribute('href')).toBe('/terms');
+    expect(screen.getByRole('link', { name: '隱私權政策' }).getAttribute('href')).toBe('/privacy');
   });
 
   it('provides signup and login navigation', () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('link', { name: '註冊' }).getAttribute('href')).toBe('/sign-up');
+    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/sign-up')).toBe(true);
     expect(screen.getByRole('link', { name: '登入' }).getAttribute('href')).toBe('/login');
+  });
+
+  it('unlocks the interactive Hero room locally through four topic clicks', () => {
+    render(<HomePage />);
+
+    expect(screen.getByText('0 / 4')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '最近讀到哪句喜歡的話？' }));
+    expect(screen.getByText('1 / 4')).toBeTruthy();
+    expect(screen.getByText(/林希：「重要的不是抵達/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '你喜歡什麼樣的夜晚？' }));
+    fireEvent.click(screen.getByRole('button', { name: '理想的週末怎麼過？' }));
+    fireEvent.click(screen.getByRole('button', { name: '最近讀到哪句喜歡的話？' }));
+    expect(screen.getByText('4 / 4')).toBeTruthy();
+    expect(screen.getByText('✦ 共鳴達成！已解鎖完整檔案')).toBeTruthy();
   });
 });

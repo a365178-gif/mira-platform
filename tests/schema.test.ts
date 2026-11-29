@@ -16,6 +16,7 @@ const privateUserA = '00000000-0000-4000-8000-000000000004';
 const privateUserB = '00000000-0000-4000-8000-000000000005';
 const legacyUser = '00000000-0000-4000-8000-000000000006';
 const testActivationUser = '00000000-0000-4000-8000-000000000007';
+const legacySelfAttestedUser = '00000000-0000-4000-8000-000000000008';
 
 let database: PGlite;
 
@@ -124,6 +125,18 @@ describe('MIRA Supabase schema migration', () => {
         'utf8',
       ),
     );
+    await database.query('insert into auth.users (id) values ($1)', [legacySelfAttestedUser]);
+    await database.exec('set role service_role');
+    await database.query("select set_config('request.jwt.claim.role', 'service_role', false)");
+    await database.query('select public.test_activate_adult_member($1)', [legacySelfAttestedUser]);
+    await database.exec('reset role');
+    await database.query("select set_config('request.jwt.claim.role', '', false)");
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261124010000_local_test_fixture_method.sql', import.meta.url),
+        'utf8',
+      ),
+    );
   });
 
   afterAll(async () => {
@@ -139,7 +152,7 @@ describe('MIRA Supabase schema migration', () => {
     const createdProfiles = await database.query<{ id: string; status: string }>(
       'select id, status from public.profiles order by id',
     );
-    expect(createdProfiles.rows).toHaveLength(4);
+    expect(createdProfiles.rows).toHaveLength(5);
     expect(createdProfiles.rows[0]).toMatchObject({ id: userA, status: 'draft' });
 
     await expect(
@@ -374,24 +387,28 @@ describe('MIRA Supabase schema migration', () => {
     );
   });
 
-  it('allows only the server service role to activate the explicitly test-only verification', async () => {
+  it('retires the self-attestation activation RPC and supports a distinct local fixture method', async () => {
+    const retiredState = await database.query<{ status: string; method: string; verified: boolean }>(
+      `select profile.status, verification.method, private.is_verified_adult(profile.id) as verified
+       from public.profiles profile
+       join public.age_verifications verification on verification.user_id = profile.id
+       where profile.id = $1`, [legacySelfAttestedUser],
+    );
+    expect(retiredState.rows[0]).toMatchObject({ status: 'draft', method: 'self_attested_test', verified: false });
+    expect(retiredState.rows[0].verified).toBe(false);
+
     await database.query('insert into auth.users (id) values ($1)', [testActivationUser]);
-
-    await expect(
-      asUser(testActivationUser, "select public.test_activate_adult_member($1)", [testActivationUser]),
-    ).rejects.toThrow();
-
-    await database.exec('set role service_role');
-    await database.query("select set_config('request.jwt.claim.role', 'service_role', false)");
-    try {
-      const activated = await database.query<{ result: { verified: boolean; active: boolean; test_only: boolean } }>(
-        'select public.test_activate_adult_member($1) as result', [testActivationUser],
-      );
-      expect(activated.rows[0].result).toEqual({ verified: true, active: true, test_only: true });
-    } finally {
-      await database.exec('reset role');
-      await database.query("select set_config('request.jwt.claim.role', '', false)");
-    }
+    const activationRpc = await database.query<{ exists: boolean }>(
+      "select to_regprocedure('public.test_activate_adult_member(uuid)') is not null as exists",
+    );
+    expect(activationRpc.rows[0].exists).toBe(false);
+    await database.query(
+      `insert into public.age_verifications
+        (user_id, method, status, result_is_adult, submitted_at, reviewed_at)
+       values ($1, 'local_test_fixture', 'verified', true, now(), now())`,
+      [testActivationUser],
+    );
+    await database.query("update public.profiles set status = 'active' where id = $1", [testActivationUser]);
 
     const state = await database.query<{ status: string; method: string; verified: boolean }>(
       `select profile.status, verification.method,
@@ -400,7 +417,7 @@ describe('MIRA Supabase schema migration', () => {
        join public.age_verifications verification on verification.user_id = profile.id
        where profile.id = $1`, [testActivationUser],
     );
-    expect(state.rows[0]).toMatchObject({ status: 'active', method: 'self_attested_test', verified: true });
+    expect(state.rows[0]).toMatchObject({ status: 'active', method: 'local_test_fixture', verified: true });
   });
 
   it('keeps member preferences private and avatar storage owner-scoped', async () => {

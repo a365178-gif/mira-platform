@@ -16,6 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className={styles.description}>使用註冊時的電子郵件與密碼登入。</p>
         </section>
         <LoginForm configured={Boolean(getSupabasePublicConfig())} notice={notice} />
+        <p className={styles.help}>想先看看介面？ <Link className={styles.inlineLink} href="/demo">免註冊，搶先體驗介面</Link></p>
       </div>
     </main>
   );

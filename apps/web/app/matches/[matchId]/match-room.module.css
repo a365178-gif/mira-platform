@@ -57,6 +57,11 @@
 .message time { color: var(--mira-text-secondary); font-size: 10px; }
 .chatForm { display: grid; gap: 10px; }
 .error { margin: 18px 0 0; color: var(--mira-dream-pink); font-size: 13px; }
+.simulationBanner { margin: 0 0 18px; padding: 12px 15px; border: 1px solid rgb(184 155 255 / 30%); border-radius: 12px; background: rgb(106 60 207 / 12%); color: var(--mira-text-secondary); font-size: 12px; line-height: 1.65; }
+.waitingRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.testSimButton { min-height: 36px; padding: 0 13px; border: 1px solid rgb(184 155 255 / 40%); border-radius: 999px; background: rgb(106 60 207 / 12%); color: var(--mira-star-purple); cursor: pointer; font: inherit; font-size: 11px; }
+.testSimButton:hover { border-color: var(--mira-star-purple); background: rgb(106 60 207 / 22%); }
+.testSimButton:focus-visible { outline: 2px solid var(--mira-star-purple); outline-offset: 3px; }
 .page a, .page button { text-underline-offset: 3px; }
 @media (max-width: 680px) {
   .page { padding: 22px 15px 40px; }
