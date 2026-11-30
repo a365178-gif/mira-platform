@@ -73,9 +73,9 @@ export function HomePage() {
       <section id="stages" className={styles.stepsSection} aria-labelledby="steps-title">
         <div className={styles.sectionIntro}><p className={styles.eyebrow}>THREE STAGES</p><h2 id="steps-title">從初遇、共鳴，到相識。</h2><p>每一步都由雙方參與，讓了解自然發生。</p></div>
         <ol className={styles.steps}>
-          <li className={styles.stepCard}><span className={styles.stepNumber}>01</span><p className={styles.stepLabel}>初遇 · FIRST HELLO</p><h3>從檔案與興趣開始</h3><p>在符合資格的會員中自由探索，雙方有興趣時開啟配對。</p></li>
-          <li className={styles.stepCard}><span className={styles.stepNumber}>02</span><p className={styles.stepLabel}>共鳴 · FIND A RHYTHM</p><h3>分享想法與生活節奏</h3><p>一起回答階段問題，雙方提交後才會揭露答案，逐步解鎖四塊共鳴拼圖。</p></li>
-          <li className={styles.stepCard}><span className={styles.stepNumber}>03</span><p className={styles.stepLabel}>相識 · GET TO KNOW</p><h3>從共鳴走向交流</h3><p>依階段認識彼此的深度自介與關係期待，解鎖後可在共鳴房間文字交流。</p></li>
+          <li className={styles.stepCard}><span className={styles.stepNumber}>01</span><p className={styles.stepLabel}>初遇 · FIRST HELLO</p><h3>建立真實檔案</h3><p>在符合資格的會員中自由探索，雙方有興趣時開啟配對。</p></li>
+          <li className={styles.stepCard}><span className={styles.stepNumber}>02</span><p className={styles.stepLabel}>共鳴 · FIND A RHYTHM</p><h3>匹配合拍對象</h3><p>一起回答階段問題，雙方提交後才會揭露答案，逐步解鎖四塊共鳴拼圖。</p></li>
+          <li className={styles.stepCard}><span className={styles.stepNumber}>03</span><p className={styles.stepLabel}>相識 · GET TO KNOW</p><h3>互動解鎖拼圖</h3><p>依階段認識彼此的深度自介與關係期待，解鎖後可在共鳴房間文字交流。</p></li>
         </ol>
       </section>
 
