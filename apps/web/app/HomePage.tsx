@@ -1,7 +1,7 @@
 import { MiraBrandLogo } from './components/MiraBrandLogo';
+import { MiraPrimaryVisual } from './components/MiraPrimaryVisual';
 import styles from './home.module.css';
 import { LandingDemoRoom } from './LandingDemoRoom';
-import { MiraPrimaryVisual } from './components/MiraPrimaryVisual';
 import { HomeResonanceCard } from './HomeResonanceCard';
 
 const faqs = [
@@ -49,10 +49,6 @@ export function HomePage() {
           <p className={styles.availability}>為年滿 18 歲的成年人設計 · 探索需登入並符合啟用資格</p>
         </div>
         <HomeResonanceCard />
-      </section>
-
-      <section className={styles.primaryBrandSection} aria-label="MIRA 覓然正式品牌主視覺">
-        <MiraPrimaryVisual variant="hero" />
       </section>
 
       <LandingDemoRoom />
