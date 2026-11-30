@@ -39,6 +39,14 @@ describe('MIRA public home page', () => {
     expect(screen.getByRole('link', { name: '登入' }).getAttribute('href')).toBe('/login');
   });
 
+  it('uses the official full brand image in the header logo', () => {
+    render(<HomePage />);
+
+    const logoLink = screen.getByRole('link', { name: 'MIRA 覓然首頁' });
+    expect(logoLink.querySelector('img')?.getAttribute('src')).toContain('mira-primary-logo.png');
+    expect(logoLink.querySelector('img')?.getAttribute('alt')).toBe('');
+  });
+
   it('unlocks the interactive Hero room locally through four topic clicks', () => {
     render(<HomePage />);
 
