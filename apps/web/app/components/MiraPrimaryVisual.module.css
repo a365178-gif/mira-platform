@@ -1,0 +1,10 @@
+.visual { display: grid; min-width: 0; place-items: center; overflow: hidden; }
+.visual img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.hero { width: min(100%, 570px); aspect-ratio: 1; justify-self: end; }
+.auth { width: min(100%, 460px); aspect-ratio: 1; margin: 0 auto 28px; }
+.brand { width: min(100%, 680px); aspect-ratio: 1; margin: 0 auto 26px; }
+@media (max-width: 680px) {
+  .hero { width: min(100%, 520px); justify-self: center; }
+  .auth { width: min(100%, 380px); margin-bottom: 22px; }
+  .brand { width: min(100%, 540px); margin-bottom: 18px; }
+}

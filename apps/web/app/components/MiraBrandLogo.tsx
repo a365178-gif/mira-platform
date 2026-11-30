@@ -5,6 +5,7 @@ export type MiraBrandLogoProps = {
   showText?: boolean;
   subtitle?: string;
   size?: number;
+  withFrame?: boolean;
   className?: string;
 };
 
@@ -12,6 +13,7 @@ export function MiraBrandLogo({
   showText = true,
   subtitle,
   size = 42,
+  withFrame = true,
   className,
 }: MiraBrandLogoProps) {
   const rootClassName = [styles.logo, className].filter(Boolean).join(' ');
@@ -22,7 +24,7 @@ export function MiraBrandLogo({
       className={rootClassName}
       role={showText ? undefined : 'img'}
     >
-      <MiraOrbitalLogo className={styles.mark} size={size} />
+      <MiraOrbitalLogo className={styles.mark} size={size} withFrame={withFrame} />
       {showText ? (
         <span className={styles.wordmark}>
           <span className={styles.name}>MIRA｜覓然</span>
