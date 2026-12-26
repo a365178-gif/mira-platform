@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { SafetyActions } from '../../components/SafetyActions';
 import { MiraBrandLogo } from '../../components/MiraBrandLogo';
 import { createSupabaseBrowserClient } from '../../../lib/supabase/client';
 import { requestDemoReset } from '../../../lib/demo-reset';
@@ -59,6 +60,15 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
   const [simulationActive, setSimulationActive] = useState(initialTestContent);
   const [testContentActive, setTestContentActive] = useState(initialTestContent);
   const stateRevisionRef = useRef(0);
+  const messageList = useRef<HTMLDivElement>(null);
+  const followMessages = useRef(true);
+  const latest = state.messages.at(-1);
+  useEffect(() => {
+    const list = messageList.current;
+    if (list && (followMessages.current || latest?.userId === userId)) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [latest?.id, latest?.userId, userId]);
 
   useEffect(() => {
     if (simulationActive) return;
@@ -394,6 +404,27 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
     await refreshRoom('留言已送出。');
   }
 
+  async function consentToAvatarSharing() {
+    setError('');
+    setBusy(true);
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase || simulationActive) {
+      setBusy(false);
+      setError('目前無法送出正式頭像分享同意。');
+      return;
+    }
+    const { error: consentError } = await supabase.rpc('set_match_avatar_share_consent', {
+      p_match_id: state.matchId,
+      p_consented: true,
+    });
+    setBusy(false);
+    if (consentError) {
+      setError('同意狀態未能保存，請稍後再試。');
+      return;
+    }
+    await refreshRoom('已記錄你的頭像分享同意；只有雙方都同意後才會顯示。');
+  }
+
   function toggleDate(date: string) {
     setSelectedDates((current) => current.includes(date)
       ? current.filter((item) => item !== date)
@@ -402,6 +433,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
   const stage1Revealed = state.stage1.revealedAnswers;
   const stage2Revealed = state.stage2.revealedAnswers;
+  const containsExternalLink = /(?:https?:\/\/|www\.)\S+/i.test(messageDraft);
 
   const RoomRoot = embedded ? 'section' : 'main';
   return <RoomRoot aria-label={embedded ? '完整共鳴拼圖測試房間' : undefined} className={`${styles.page} ${embedded ? styles.embeddedPage : ''}`}>
@@ -417,6 +449,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
           {embedded ? <Link className={styles.backLink} href="/explore">前往正式探索配對</Link> : <>
             <Link className={styles.backLink} href="/">回首頁</Link>
             <Link className={styles.backLink} href="/explore">返回探索</Link>
+            {!testContentActive ? <SafetyActions memberId={state.opponent.id} matchId={state.matchId} /> : null}
           </>}
         </nav>
       </header>
@@ -448,9 +481,13 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
               ? <TestPieceContent self={matchRoomTestData.self.avatar} partner={matchRoomTestData.partner.avatar} />
               : state.unlockedPuzzles >= 4 && avatarUrl
               ? <img className={styles.avatar} alt={`${state.opponent.displayName || '配對對象'}的頭像`} src={avatarUrl} />
-              : state.unlockedPuzzles >= 4 ? '對方尚未上傳頭像' : '完成階段三解鎖'}
+              : state.unlockedPuzzles >= 4 ? '雙方各自同意後，才會看到彼此已上傳的頭像。' : '完成階段三後，可自行決定是否分享頭像。'}
           </PuzzlePiece>
         </div>
+        {!testContentActive && state.unlockedPuzzles >= 4 ? <div className={styles.formActions}>
+          <p className={styles.help}>同意可以隨時撤回；頭像只會在雙方都同意時提供給配對對象。</p>
+          <button className={styles.primaryButton} disabled={busy} onClick={consentToAvatarSharing} type="button">{busy ? '儲存中…' : '同意分享我的頭像'}</button>
+        </div> : null}
         <div className={styles.progressTrack} role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={state.unlockedPuzzles} aria-label="已解鎖拼圖數">
           <span style={{ width: `${state.unlockedPuzzles * 25}%` }} />
         </div>
@@ -526,7 +563,10 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
 
       {state.unlockedPuzzles === 4 ? <section className={styles.chat} aria-labelledby="chat-title">
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>你們已完成三階共鳴</p><h2 id="chat-title">自由留言</h2></div><span className={styles.badge}>拼圖 4/4</span></div>
-        <div className={styles.messages} aria-live="polite">
+        <div className={styles.messages} ref={messageList} role="log" aria-label="留言紀錄" aria-live="polite"
+          onScroll={({ currentTarget: list }) => {
+            followMessages.current = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
+          }}>
           {state.messages.length ? state.messages.map((message) => <article className={`${styles.message} ${message.userId === userId ? styles.ownMessage : ''}`} key={message.id}>
             <p>{message.body}</p><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('zh-TW', { dateStyle: 'short', timeStyle: 'short' })}</time>
           </article>) : <p className={styles.status}>留下一句問候，開始你們的對話。</p>}
@@ -534,6 +574,7 @@ export function MatchRoom({ initial, userId, allowPartnerSimulation = false, emb
         <form className={styles.chatForm} onSubmit={sendMessage}>
           <label className={styles.label} htmlFor="room-message">寫一則留言</label>
           <textarea className={styles.textarea} disabled={busy} id="room-message" maxLength={1000} onChange={(event) => setMessageDraft(event.target.value)} value={messageDraft} />
+          {containsExternalLink ? <p className={styles.linkWarning} role="status">傳送連結前請確認對方身分，避免提供驗證碼、帳號密碼或金錢。</p> : null}
           <button className={styles.primaryButton} disabled={busy || !messageDraft.trim()} type="submit">{busy ? '送出中…' : '送出留言'}</button>
         </form>
       </section> : null}

@@ -16,9 +16,9 @@ export interface MemberProfileInitial {
   interestedIn: string;
   intention: string;
   avatarPath: string | null;
+  accountStatus: 'draft' | 'active' | 'paused' | 'suspended';
   avatarUrl: string | null;
   canExplore: boolean | null;
-  accessError: string | null;
   localTestMode: boolean;
   testModeDiagnostics: { nodeEnv: string; miraTestMode: string } | null;
 }
@@ -36,6 +36,7 @@ export function MemberProfileForm({ initial }: { initial: MemberProfileInitial }
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [canExplore] = useState(initial.canExplore);
+  const [explorationPaused, setExplorationPaused] = useState(initial.accountStatus === 'paused');
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,24 +53,20 @@ export function MemberProfileForm({ initial }: { initial: MemberProfileInitial }
     if (!supabase) { setError('Supabase 尚未設定，資料沒有送出。'); return; }
 
     setBusy(true);
-    const profileResult = await supabase.from('profiles').update({
-      display_name: nickname.trim(),
-      bio: bio.trim() || null,
-      interests: interestList,
-      routine: routine.trim() || null,
-    }).eq('id', initial.userId);
-    if (profileResult.error) {
+    const { error: updateError } = await supabase.rpc('update_current_member_profile', {
+      p_display_name: nickname.trim(),
+      p_bio: bio.trim() || null,
+      p_interests: interestList,
+      p_routine: routine.trim() || null,
+      p_gender: gender || null,
+      p_interested_in: interestedIn || null,
+      p_intention: intention || null,
+    });
+    if (updateError) {
       setBusy(false);
-      setError('個人介紹更新失敗，請稍後再試。');
+      setError('個人資料更新失敗，請稍後再試。');
       return;
     }
-
-    const privateResult = await supabase.from('member_private_details').update({
-      gender,
-      interested_in: interestedIn,
-      intention,
-    }).eq('user_id', initial.userId);
-    if (privateResult.error) { setBusy(false); setError('交友偏好更新失敗，請重新載入後確認資料。'); return; }
     setMessage('個人資料已更新。電子郵件與生日不會公開；生日也不會保存。');
     setBusy(false);
   }
@@ -123,6 +120,23 @@ export function MemberProfileForm({ initial }: { initial: MemberProfileInitial }
     setBusy(false);
     if (signOutError) { setError('登出失敗，請稍後再試。'); return; }
     window.location.assign('/');
+  }
+
+  async function toggleExploration() {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setError('Supabase 尚未設定。'); return; }
+    setBusy(true);
+    setError('');
+    const { error: visibilityError } = await supabase.rpc('set_member_exploration_paused', {
+      p_paused: !explorationPaused,
+    });
+    setBusy(false);
+    if (visibilityError) {
+      setError('探索狀態更新失敗；帳號可能尚未具備啟用資格。');
+      return;
+    }
+    setExplorationPaused(!explorationPaused);
+    setMessage(!explorationPaused ? '已暫停探索；你的資料不會出現在新探索推薦中。' : '已恢復探索。');
   }
 
   return (
@@ -195,7 +209,7 @@ export function MemberProfileForm({ initial }: { initial: MemberProfileInitial }
         </div>
       </form>
       <p className={styles.notice} role="status">
-        <strong>{canExplore === true ? '會員探索資格已啟用' : canExplore === false ? '正式會員服務尚未啟用' : '探索資格暫時無法確認'}</strong><br />
+        <strong>帳號狀態：{{ draft: '資料草稿', active: '已啟用', paused: '已暫停', suspended: '已停權' }[initial.accountStatus]} · {canExplore === true ? '具探索資格' : canExplore === false ? '尚未具探索資格' : '探索資格暫時無法確認'}</strong><br />
         {canExplore === true
           ? '目前帳號已通過資料庫成年資格與啟用檢查。'
           : initial.canExplore === false
@@ -212,8 +226,10 @@ export function MemberProfileForm({ initial }: { initial: MemberProfileInitial }
             : '必須是 development、MIRA_TEST_MODE=true，且 Supabase URL 指向 localhost 才會開啟。'}
         </p>
       ) : null}
-      {initial.accessError ? <p className={styles.help}>Supabase qualification error.message：<code>{initial.accessError}</code></p> : null}
       {canExplore === true ? <p><Link className={styles.exploreLink} href="/explore">前往探索</Link></p> : null}
+      {initial.accountStatus === 'active' || initial.accountStatus === 'paused' ? <button className={styles.signOut} disabled={busy} onClick={toggleExploration} type="button">
+        {explorationPaused ? '恢復探索' : '暫停探索'}
+      </button> : null}
     </>
   );
 }

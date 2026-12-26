@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const supabaseHarness = vi.hoisted(() => ({ client: null as any }));
 
 vi.mock('next/link', () => ({ default: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props}>{children}</a> }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock('../apps/web/lib/supabase/client', () => ({ createSupabaseBrowserClient: () => supabaseHarness.client }));
 
 import { MatchRoom, type MatchRoomState } from '../apps/web/app/matches/[matchId]/MatchRoom';
@@ -50,6 +51,12 @@ describe('MatchRoom immediate and local test interactions', () => {
     expect(screen.queryByRole('button', { name: '模擬對方完成此階段' })).toBeNull();
     expect(screen.getByRole('link', { name: '返回 MIRA 首頁' }).getAttribute('href')).toBe('/');
     expect(screen.getByRole('link', { name: '回首頁' }).getAttribute('href')).toBe('/');
+  });
+
+  it('warns members when a draft contains an external link', () => {
+    render(<MatchRoom initial={{ ...initial, unlockedPuzzles: 4 }} userId="viewer-1" />);
+    fireEvent.change(screen.getByLabelText('寫一則留言'), { target: { value: '請看 https://example.test' } });
+    expect(screen.getByText(/傳送連結前請確認對方身分/)).toBeTruthy();
   });
 
   it('fills both fictional profiles and stage answers, then advances from 3/4 to 4/4', () => {

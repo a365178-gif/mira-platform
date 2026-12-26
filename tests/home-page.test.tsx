@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@mira/ui', () => ({
@@ -20,8 +20,7 @@ describe('MIRA public home page', () => {
     expect(screen.getByRole('heading', { name: '建立真實檔案' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: '匹配合拍對象' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: '互動解鎖拼圖' })).toBeTruthy();
-    expect(screen.getByText(/本卡為互動展示/)).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/sign-up')).toBe(true);
+    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/explore')).toBe(true);
   });
 
   it('provides four accessible FAQ disclosures and legal pages', () => {
@@ -35,7 +34,9 @@ describe('MIRA public home page', () => {
   it('provides signup and login navigation', () => {
     render(<HomePage />);
 
-    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/sign-up')).toBe(true);
+    expect(screen.getAllByRole('link', { name: '開始探索' }).every((link) => link.getAttribute('href') === '/explore')).toBe(true);
+    expect(screen.getByRole('link', { name: '會員註冊' }).getAttribute('href')).toBe('/sign-up');
+    expect(screen.getByRole('link', { name: '功能介紹' }).getAttribute('href')).toBe('/features');
     expect(screen.getByRole('link', { name: '登入' }).getAttribute('href')).toBe('/login');
   });
 
@@ -47,29 +48,11 @@ describe('MIRA public home page', () => {
     expect(logoLink.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 
-  it('unlocks the interactive Hero room locally through four topic clicks', () => {
+  it('keeps interactive demonstration controls off the public home page', () => {
     render(<HomePage />);
 
-    expect(screen.getByText('0 / 4')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '最近讀到哪句喜歡的話？' }));
-    expect(screen.getByText('1 / 4')).toBeTruthy();
-    expect(screen.getByText(/林希：「重要的不是抵達/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '你喜歡什麼樣的夜晚？' }));
-    fireEvent.click(screen.getByRole('button', { name: '理想的週末怎麼過？' }));
-    fireEvent.click(screen.getByRole('button', { name: '最近讀到哪句喜歡的話？' }));
-    expect(screen.getByText('4 / 4')).toBeTruthy();
-    expect(screen.getByText('✦ 共鳴達成！已解鎖完整檔案')).toBeTruthy();
-  });
-
-  it('renders the full prefilled resonance room on the home route', () => {
-    render(<HomePage />);
-
-    expect(screen.getByRole('heading', { name: '拼圖解鎖，讓認識一步步發生。' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '靈魂盲盒' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '日常反差交換' })).toBeTruthy();
-    expect(screen.getByText('3/4 塊')).toBeTruthy();
-    expect(screen.getByText('我喜歡留白，但也享受偶爾說走就走。')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /前往正式探索配對/ }).every((link) => link.getAttribute('href') === '/explore')).toBe(true);
-    expect(screen.getByRole('button', { name: '一鍵解鎖全部拼圖' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '最近讀到哪句喜歡的話？' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '一鍵解鎖全部拼圖' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /免註冊，搶先體驗介面/ }).every((link) => link.getAttribute('href') === '/demo')).toBe(true);
   });
 });

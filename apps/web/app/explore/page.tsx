@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { MiraBrandLogo } from '../components/MiraBrandLogo';
+import { SafetyActions } from '../components/SafetyActions';
 import { createSupabaseServerClient } from '../../lib/supabase/server';
 import { getSupabasePublicConfig } from '../../lib/supabase/config';
 import { ExplorationActions } from './ExplorationActions';
@@ -32,7 +33,13 @@ export default async function ExplorePage({
   if (!getSupabasePublicConfig() || !supabase) {
     return <main className={styles.page}><div className={styles.shell}>
       <header className={styles.header}><Link href="/" aria-label="返回 MIRA 首頁"><MiraBrandLogo size={42} subtitle="在茫茫人海，遇見剛好的你。" /></Link><Link className={styles.backLink} href="/">回首頁</Link></header>
-      <p className={styles.notice} role="alert"><strong>探索服務尚未設定</strong><br />請先設定網站端 Supabase URL 與 Publishable Key。</p>
+      <section className={styles.intro}>
+        <p className={styles.eyebrow}>MIRA｜覓然 · 自由探索</p>
+        <h1 className={styles.title}>從一個話題開始認識。</h1>
+        <p className={styles.description}>雙方都有興趣，就能一起回答三階問題，逐步解鎖彼此的拼圖。</p>
+      </section>
+      <p className={styles.notice} role="status"><strong>探索服務尚未設定</strong><br />目前無法瀏覽會員或配對。你可以先用虛構人物體驗拼圖，資料不會保存。</p>
+      <Link className={styles.exploreLink} href="/demo">體驗共鳴拼圖</Link>
     </div></main>;
   }
 
@@ -63,7 +70,7 @@ export default async function ExplorePage({
   if (matchesResult.error || candidatesResult.error) {
     return <main className={styles.page}><div className={styles.shell}>
       <PageHeader />
-      <p className={styles.notice} role="alert"><strong>探索資料暫時無法載入</strong><br />請確認 migrations 已套用，並稍後再試。</p>
+      <p className={styles.notice} role="alert"><strong>探索資料暫時無法載入</strong><br />請稍後再試，或返回會員中心查看帳號狀態。</p>
     </div></main>;
   }
 
@@ -99,6 +106,7 @@ export default async function ExplorePage({
           <h3 className={styles.sectionTitle}>{candidate.display_name || 'MIRA 會員'}</h3>
           {candidate.city ? <p className={styles.help}>{candidate.city}</p> : null}
           <ExplorationActions candidateId={candidate.id} />
+          <SafetyActions memberId={candidate.id} />
         </article>)}
       </div> : <p className={styles.notice} role="status"><strong>目前沒有新的探索對象</strong><br />符合資格的新會員會在此顯示。</p>}
     </section>

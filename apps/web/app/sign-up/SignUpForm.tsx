@@ -57,7 +57,7 @@ export function SignUpForm({ configured, localTestMode }: SignUpFormProps) {
   return (
     <form className={styles.card} onSubmit={submit} noValidate>
       {!configured ? (
-        <p className={styles.notice} role="status"><strong>尚未連接正式服務</strong><br />目前沒有 Supabase 專案 URL 與公開金鑰設定。表單停用中，不會送出或保存資料。</p>
+        <p className={styles.notice} role="status"><strong>尚未連接正式服務</strong><br />註冊暫停中，不會送出或保存資料。</p>
       ) : (
         <p className={styles.notice} role="status"><strong>{localTestMode ? '本機測試環境' : '成年資格提醒'}</strong><br />生日只在本頁檢查是否年滿 18 歲，不會送出或保存。{localTestMode ? '測試探索請使用獨立的本機測試會員；一般註冊帳號不會被測試模式自動啟用。' : '帳號建立後仍須完成可信任的成年驗證，才能啟用會員功能。'}</p>
       )}

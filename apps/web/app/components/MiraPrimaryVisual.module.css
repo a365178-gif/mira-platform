@@ -8,3 +8,5 @@
   .auth { width: min(100%, 380px); margin-bottom: 22px; }
   .brand { width: min(100%, 540px); margin-bottom: 18px; }
 }
+.visual img { min-width: 0; height: auto; aspect-ratio: 1; }
+.visual.brand { width: min(100%, 280px); mix-blend-mode: screen; }

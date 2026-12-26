@@ -34,3 +34,40 @@ select:focus-visible {
   outline: 2px solid var(--mira-star-purple);
   outline-offset: 3px;
 }
+
+:root {
+  color-scheme: dark;
+  --mira-action: linear-gradient(110deg, var(--mira-deep-purple), color-mix(in srgb, var(--mira-deep-purple) 74%, var(--mira-dream-pink)));
+}
+a:focus-visible, summary:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--mira-star-purple);
+  outline-offset: 4px;
+}
+h1, h2 { text-wrap: balance; }
+p { text-wrap: pretty; }
+main { position: relative; isolation: isolate; }
+main::before, main::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(100%, 1050px);
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+main::before {
+  background:
+    radial-gradient(ellipse at 72% 25%, color-mix(in srgb, var(--mira-deep-purple) 19%, transparent), transparent 55%),
+    radial-gradient(ellipse at 10% 64%, color-mix(in srgb, var(--mira-dream-pink) 6%, transparent), transparent 48%);
+}
+main::after {
+  background:
+    radial-gradient(circle at 38px 52px, var(--mira-star-purple) .8px, transparent 1.3px) 0 0 / 173px 191px,
+    radial-gradient(circle at 101px 83px, var(--mira-text-primary) .6px, transparent 1px) 0 0 / 137px 113px,
+    radial-gradient(circle at 23px 98px, var(--mira-dream-pink) .9px, transparent 1.5px) 0 0 / 281px 227px;
+  opacity: .48;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main::after { animation: glimmer 6s ease-in-out infinite alternate; }
+  @keyframes glimmer { to { opacity: .24; } }
+}

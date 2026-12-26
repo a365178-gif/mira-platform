@@ -17,6 +17,10 @@ const privateUserB = '00000000-0000-4000-8000-000000000005';
 const legacyUser = '00000000-0000-4000-8000-000000000006';
 const testActivationUser = '00000000-0000-4000-8000-000000000007';
 const legacySelfAttestedUser = '00000000-0000-4000-8000-000000000008';
+const unrelatedVerifiedUser = '00000000-0000-4000-8000-000000000009';
+const profileUpdateUserA = '00000000-0000-4000-8000-000000000010';
+const profileUpdateUserB = '00000000-0000-4000-8000-000000000011';
+const pendingBlockUser = '00000000-0000-4000-8000-000000000012';
 
 let database: PGlite;
 
@@ -134,6 +138,42 @@ describe('MIRA Supabase schema migration', () => {
     await database.exec(
       readFileSync(
         new URL('../supabase/migrations/20261124010000_local_test_fixture_method.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261201010000_include_member_status_in_profile_rpc.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261219010000_update_current_member_profile_atomically.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261222010000_add_member_safety_controls.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261223010000_rate_limit_member_messages.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261224010000_require_mutual_avatar_consent.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await database.exec(
+      readFileSync(
+        new URL('../supabase/migrations/20261224020000_add_member_exploration_pause.sql', import.meta.url),
         'utf8',
       ),
     );
@@ -270,6 +310,31 @@ describe('MIRA Supabase schema migration', () => {
       [sessionId],
     );
     const activeMatchId = matchId.rows[0].id;
+    await database.query('insert into auth.users (id) values ($1)', [unrelatedVerifiedUser]);
+    await database.query(
+      `insert into public.age_verifications
+        (user_id, method, status, result_is_adult, submitted_at, reviewed_at)
+       values ($1, 'provider', 'verified', true, now(), now())`,
+      [unrelatedVerifiedUser],
+    );
+    await database.query("update public.profiles set status = 'active' where id = $1", [unrelatedVerifiedUser]);
+    const unrelatedMatches = await asUser<{ id: string }>(
+      unrelatedVerifiedUser,
+      'select id from public.matches where id = $1',
+      [activeMatchId],
+    );
+    expect(unrelatedMatches.rows).toHaveLength(0);
+    await expect(
+      asUser(unrelatedVerifiedUser, 'select public.get_match_room_state($1)', [activeMatchId]),
+    ).rejects.toThrow('Active match not found for this user');
+    await expect(
+      asUser(
+        unrelatedVerifiedUser,
+        `insert into public.match_room_messages (match_id, user_id, body)
+         values ($1, $2, '未配對會員的訊息')`,
+        [activeMatchId, unrelatedVerifiedUser],
+      ),
+    ).rejects.toThrow();
     await database.query(
       `insert into storage.objects (id, bucket_id, name, owner_id)
        values ('20000000-0000-4000-8000-000000000001', 'member-avatars', $1, $2)`,
@@ -347,12 +412,33 @@ describe('MIRA Supabase schema migration', () => {
       unlockedPuzzles: 4,
       dateConsensus: ['咖啡店聊天', '逛書店選書'],
     });
-    const revealedAvatar = await asUser<{ id: string }>(
+    const avatarBeforeConsent = await asUser<{ id: string }>(
       userA,
       'select id from storage.objects where name = $1',
       [`${userB}/avatar`],
     );
-    expect(revealedAvatar.rows).toHaveLength(1);
+    expect(avatarBeforeConsent.rows).toHaveLength(0);
+    await asUser(userA, 'select public.set_match_avatar_share_consent($1, true)', [activeMatchId]);
+    const avatarAfterOneConsent = await asUser<{ id: string }>(
+      userA,
+      'select id from storage.objects where name = $1',
+      [`${userB}/avatar`],
+    );
+    expect(avatarAfterOneConsent.rows).toHaveLength(0);
+    await asUser(userB, 'select public.set_match_avatar_share_consent($1, true)', [activeMatchId]);
+    const avatarAfterMutualConsent = await asUser<{ id: string }>(
+      userA,
+      'select id from storage.objects where name = $1',
+      [`${userB}/avatar`],
+    );
+    expect(avatarAfterMutualConsent.rows).toHaveLength(1);
+    await asUser(userA, 'select public.set_match_avatar_share_consent($1, false)', [activeMatchId]);
+    const avatarAfterConsentWithdrawal = await asUser<{ id: string }>(
+      userA,
+      'select id from storage.objects where name = $1',
+      [`${userA}/avatar`],
+    );
+    expect(avatarAfterConsentWithdrawal.rows).toHaveLength(0);
 
     await asUser(userA, "insert into public.match_room_messages (match_id, user_id, body) values ($1, $2, '你好')", [activeMatchId, userA]);
     const roomMessage = await asUser<{ body: string }>(
@@ -361,6 +447,140 @@ describe('MIRA Supabase schema migration', () => {
       [activeMatchId],
     );
     expect(roomMessage.rows[0].body).toBe('你好');
+    const unrelatedMessages = await asUser<{ body: string }>(
+      unrelatedVerifiedUser,
+      'select body from public.match_room_messages where match_id = $1',
+      [activeMatchId],
+    );
+    expect(unrelatedMessages.rows).toHaveLength(0);
+
+    await asUser(
+      userA,
+      `insert into public.match_room_messages (match_id, user_id, body)
+       select $1, $2, '頻率測試訊息 ' || sequence::text from generate_series(1, 29) as sequence`,
+      [activeMatchId, userA],
+    );
+    await expect(
+      asUser(
+        userA,
+        `insert into public.match_room_messages (match_id, user_id, body)
+         values ($1, $2, '超出限制的訊息')`,
+        [activeMatchId, userA],
+      ),
+    ).rejects.toThrow('Message rate limit reached');
+
+    const reportIdResult = await asUser<{ submit_member_report: string }>(
+      userA,
+      "select public.submit_member_report($1, 'harassment', '這是用來驗證檢舉資料權限的內容', $2)",
+      [userB, activeMatchId],
+    );
+    const reportId = reportIdResult.rows[0].submit_member_report;
+    const ownReport = await asUser<{ id: string }>(userA, 'select id from public.member_reports where id = $1', [reportId]);
+    const otherMemberReport = await asUser<{ id: string }>(userB, 'select id from public.member_reports where id = $1', [reportId]);
+    expect(ownReport.rows).toHaveLength(1);
+    expect(otherMemberReport.rows).toHaveLength(0);
+    await expect(
+      asUser(userA, "insert into public.member_reports (reporter_id, reported_id, category, details) values ($1, $2, 'other', '直接寫入應該被拒絕')", [userA, userB]),
+    ).rejects.toThrow();
+    await expect(asUser(userA, 'select public.list_moderation_reports(10)')).rejects.toThrow('Moderator access required');
+
+    await database.query(
+      "insert into public.moderator_roles (user_id, role) values ($1, 'admin')",
+      [unrelatedVerifiedUser],
+    );
+    const moderationQueue = await asUser<{ id: string }>(
+      unrelatedVerifiedUser,
+      'select id from public.list_moderation_reports(10) where id = $1',
+      [reportId],
+    );
+    expect(moderationQueue.rows).toHaveLength(1);
+    await asUser(
+      unrelatedVerifiedUser,
+      "select public.moderate_member_report($1, 'resolved', true)",
+      [reportId],
+    );
+    const moderatedProfile = await database.query<{ status: string }>(
+      'select status from public.profiles where id = $1',
+      [userB],
+    );
+    expect(moderatedProfile.rows[0].status).toBe('suspended');
+    const auditEntries = await asUser<{ action: string }>(
+      unrelatedVerifiedUser,
+      'select action from public.moderation_audit_events where report_id = $1 order by action',
+      [reportId],
+    );
+    expect(auditEntries.rows.map(({ action }) => action)).toEqual(['member_suspended', 'report_status_changed']);
+    await asUser(
+      unrelatedVerifiedUser,
+      'select public.moderate_member_suspension($1, false)',
+      [userB],
+    );
+    const reinstatedProfile = await database.query<{ status: string }>(
+      'select status from public.profiles where id = $1',
+      [userB],
+    );
+    expect(reinstatedProfile.rows[0].status).toBe('active');
+
+    const secondSession = await asUser<{ start_exploration: string }>(
+      userA,
+      'select public.start_exploration($1)',
+      [unrelatedVerifiedUser],
+    );
+    await asUser(userA, "select public.record_exploration_response($1, 'interested')", [secondSession.rows[0].start_exploration]);
+    const secondMatch = await asUser<{ match_id: string }>(
+      unrelatedVerifiedUser,
+      "select * from public.record_exploration_response($1, 'interested')",
+      [secondSession.rows[0].start_exploration],
+    );
+    await asUser(unrelatedVerifiedUser, 'select public.end_match($1)', [secondMatch.rows[0].match_id]);
+    const endedMatch = await database.query<{ status: string; ended_at: string }>(
+      'select status, ended_at from public.matches where id = $1',
+      [secondMatch.rows[0].match_id],
+    );
+    expect(endedMatch.rows[0].status).toBe('ended');
+    expect(endedMatch.rows[0].ended_at).toBeTruthy();
+    await expect(asUser(userA, 'select public.end_match($1)', [secondMatch.rows[0].match_id]))
+      .rejects.toThrow('Active match not found for this user');
+
+    await database.query('insert into auth.users (id) values ($1)', [pendingBlockUser]);
+    await database.query(
+      `insert into public.age_verifications (user_id, method, status, result_is_adult, reviewed_at)
+       values ($1, 'provider', 'verified', true, now())`,
+      [pendingBlockUser],
+    );
+    await database.query("update public.profiles set status = 'active' where id = $1", [pendingBlockUser]);
+    const pendingSession = await asUser<{ start_exploration: string }>(userA, 'select public.start_exploration($1)', [pendingBlockUser]);
+    await asUser(userA, "select public.record_exploration_response($1, 'interested')", [pendingSession.rows[0].start_exploration]);
+    await asUser(userA, 'select public.block_member($1)', [pendingBlockUser]);
+    const closedExploration = await database.query<{ status: string }>(
+      'select status from public.exploration_sessions where id = $1',
+      [pendingSession.rows[0].start_exploration],
+    );
+    expect(closedExploration.rows[0].status).toBe('passed');
+    await expect(
+      asUser(pendingBlockUser, "select public.record_exploration_response($1, 'interested')", [pendingSession.rows[0].start_exploration]),
+    ).rejects.toThrow('no longer active');
+
+    await expect(
+      asUser(userA, 'insert into public.member_blocks (blocker_id, blocked_id) values ($1, $2)', [userA, userB]),
+    ).rejects.toThrow();
+    await asUser(userA, 'select public.block_member($1)', [userB]);
+    const blockedMatch = await database.query<{ status: string }>(
+      'select status from public.matches where id = $1',
+      [activeMatchId],
+    );
+    expect(blockedMatch.rows[0].status).toBe('ended');
+    const blockedCandidate = await asUser<{ id: string }>(userA, 'select id from public.list_exploration_candidates() where id = $1', [userB]);
+    expect(blockedCandidate.rows).toHaveLength(0);
+    await expect(asUser(userA, 'select public.get_match_room_state($1)', [activeMatchId]))
+      .rejects.toThrow('Active match not found for this user');
+    await asUser(userA, 'select public.unblock_member($1)', [userB]);
+    const candidateAfterUnblock = await asUser<{ can_discover_profile: boolean }>(
+      userA,
+      'select public.can_discover_profile($1)',
+      [userB],
+    );
+    expect(candidateAfterUnblock.rows[0].can_discover_profile).toBe(true);
 
     const ownAgeStatus = await asUser<{ status: string }>(
       userA,
@@ -385,6 +605,62 @@ describe('MIRA Supabase schema migration', () => {
     expect(verificationColumns.rows.map(({ column_name }) => column_name)).not.toContain(
       'identity_document_path',
     );
+
+    const pausedStatus = await asUser<{ set_member_exploration_paused: string }>(
+      userA,
+      'select public.set_member_exploration_paused(true)',
+    );
+    expect(pausedStatus.rows[0].set_member_exploration_paused).toBe('paused');
+    const pausedEligibility = await asUser<{ current_user_can_explore: boolean }>(
+      userA,
+      'select public.current_user_can_explore()',
+    );
+    expect(pausedEligibility.rows[0].current_user_can_explore).toBe(false);
+    await asUser(userA, 'select public.set_member_exploration_paused(false)');
+    const resumedEligibility = await asUser<{ current_user_can_explore: boolean }>(
+      userA,
+      'select public.current_user_can_explore()',
+    );
+    expect(resumedEligibility.rows[0].current_user_can_explore).toBe(true);
+  });
+
+  it('updates public and private profile fields atomically for the authenticated member only', async () => {
+    await database.query('insert into auth.users (id) values ($1), ($2)', [profileUpdateUserA, profileUpdateUserB]);
+
+    await asUser(
+      profileUpdateUserA,
+      `select public.update_current_member_profile($1, $2, $3, $4, $5, $6, $7)`,
+      ['小明', '喜歡散步', ['散步', '咖啡'], '早睡早起', '男性', '女性', '認真交往'],
+    );
+    const ownProfile = await database.query<{ display_name: string; bio: string; routine: string }>(
+      'select display_name, bio, routine from public.profiles where id = $1',
+      [profileUpdateUserA],
+    );
+    const ownPrivate = await database.query<{ gender: string; interested_in: string; intention: string }>(
+      'select gender, interested_in, intention from public.member_private_details where user_id = $1',
+      [profileUpdateUserA],
+    );
+    expect(ownProfile.rows[0]).toEqual({ display_name: '小明', bio: '喜歡散步', routine: '早睡早起' });
+    expect(ownPrivate.rows[0]).toEqual({ gender: '男性', interested_in: '女性', intention: '認真交往' });
+
+    await expect(
+      asUser(profileUpdateUserA, `select public.update_current_member_profile($1, $2, $3, $4, $5, $6, $7)`,
+        ['另一個名字', null, [], null, '非法值', null, null]),
+    ).rejects.toThrow('Invalid member gender');
+    const unchanged = await database.query<{ display_name: string }>(
+      'select display_name from public.profiles where id = $1', [profileUpdateUserA],
+    );
+    expect(unchanged.rows[0].display_name).toBe('小明');
+
+    await asUser(
+      profileUpdateUserB,
+      `select public.update_current_member_profile($1, $2, $3, $4, $5, $6, $7)`,
+      ['小美', null, [], null, null, null, null],
+    );
+    const otherProfile = await database.query<{ display_name: string }>(
+      'select display_name from public.profiles where id = $1', [profileUpdateUserA],
+    );
+    expect(otherProfile.rows[0].display_name).toBe('小明');
   });
 
   it('retires the self-attestation activation RPC and supports a distinct local fixture method', async () => {

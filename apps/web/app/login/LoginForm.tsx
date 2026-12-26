@@ -27,7 +27,7 @@ export function LoginForm({ configured, notice }: LoginFormProps) {
 
   return (
     <form className={styles.card} onSubmit={submit}>
-      {!configured ? <p className={styles.notice} role="status"><strong>尚未連接正式服務</strong><br />目前沒有 Supabase 專案 URL 與公開金鑰設定。登入停用中，資料不會送出。</p> : null}
+      {!configured ? <p className={styles.notice} role="status"><strong>尚未連接正式服務</strong><br />登入停用中，資料不會送出。</p> : null}
       {notice === 'verification' ? <p className={styles.feedback} role="alert">信箱驗證連結無效或已過期，請重新註冊或聯絡客服。</p> : null}
       <div className={styles.field}>
         <label className={styles.label} htmlFor="login-email">電子郵件</label>
@@ -39,6 +39,7 @@ export function LoginForm({ configured, notice }: LoginFormProps) {
       </div>
       {error ? <p className={styles.feedback} role="alert">{error}</p> : null}
       <button className={styles.submit} disabled={!configured || busy} type="submit">{busy ? '正在登入…' : '登入 MIRA'}</button>
+      <p className={styles.help}><a className={styles.inlineLink} href="/forgot-password">忘記密碼？</a></p>
       <p className={styles.help}>還沒有帳號？ <a className={styles.inlineLink} href="/sign-up">建立會員帳號</a></p>
     </form>
   );

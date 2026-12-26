@@ -98,8 +98,7 @@ The initial, agreed flow is:
 
 The row lock on the session serializes concurrent responses. Clients cannot
 write sessions, responses, or matches directly; they use the RPCs. Ranking and
-recommendation algorithms, blocking/reporting, and rematch policy are
-intentionally outside this schema phase.
+recommendation algorithms and rematch policy are not implemented.
 
 ## Match resonance rooms
 
@@ -134,6 +133,35 @@ match is active:
 private preferences in one owner-scoped response. The Web member page treats
 exploration eligibility as a separate status check, so an eligibility RPC
 failure does not prevent basic profile data from loading.
+
+`20261219010000_update_current_member_profile_atomically.sql` adds the
+owner-scoped `update_current_member_profile()` RPC. The member page uses this
+single transaction to save public profile fields and private dating
+preferences together; validation failures roll back both updates. The function
+derives the member ID from `auth.uid()` and is executable only by authenticated
+users. This migration is covered by the in-memory schema tests; it has not been
+applied to a hosted Supabase project as part of this work.
+
+`20261222010000_add_member_safety_controls.sql` adds member blocking,
+unmatching, member reports, moderator roles, and moderation audit records. The
+following `20261223010000_rate_limit_member_messages.sql` limits each
+authenticated member to 30 room messages per rolling minute, serialized per
+sender to prevent concurrent sends from bypassing the limit. Chat clients also
+show a reminder when a draft contains an external link. These controls do not
+make unreviewed reports a trusted age-verification result; moderation and adult
+verification remain separate workflows.
+
+`20261222010000_add_member_safety_controls.sql` adds member blocks, reports,
+moderator roles, and moderation audit events. Members can create or remove a
+block through identity-scoped RPCs; creating a block ends an active match, so
+the existing active-match room and avatar policies stop granting access. Report
+submission validates the target, category, details, match relationship, open
+duplicates, and a per-member hourly limit. Match ending, report handling, and
+suspension/reinstatement are server-checked RPCs. Report and audit rows remain
+private under RLS. Moderator roles have no client write grant and must be
+provisioned through trusted deployment tooling; do not place a service-role key
+in the web app. The migration is covered by PGlite schema/RLS tests and has not
+been applied to a hosted Supabase project as part of this work.
 
 The current stage-one and stage-two prompt pools contain five questions each.
 Profile details revealed by the room are the member's existing interests,

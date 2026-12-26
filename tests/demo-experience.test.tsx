@@ -21,6 +21,24 @@ describe('MIRA visitor demo', () => {
     expect(screen.getByText(/窗邊那盆龜背芋長出新葉/)).toBeTruthy();
   });
 
+  it('retains the active conversation and waits for four topics to reveal the avatar', () => {
+    render(<DemoExperience />);
+    const send = screen.getByRole('button', { name: '傳送' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    for (const topic of [/最近讀到/, /喜歡什麼樣的夜晚/, /最近的小確幸/]) {
+      fireEvent.click(screen.getByRole('button', { name: topic }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: /林希/ }));
+    expect(screen.getByText('3 / 4')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: '林希的示範頭像' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /理想的週末/ }));
+    expect(screen.getByRole('img', { name: '林希的示範頭像' })).toBeTruthy();
+    expect(screen.getByRole('log').children.length).toBe(8);
+    fireEvent.click(screen.getByRole('button', { name: /周予安/ }));
+    expect(screen.getByText('0 / 4')).toBeTruthy();
+    expect(screen.getByRole('log').textContent).not.toContain('最近讀到');
+  });
+
   it('supports simulated chat without leaving the display experience', () => {
     render(<DemoExperience />);
 
